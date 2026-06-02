@@ -307,4 +307,34 @@ if __name__ == '__main__':
     os.makedirs(os.path.expanduser("~/NEXUS/logs"), exist_ok=True)
     os.makedirs(os.path.join(BASE_DIR, 'templates'), exist_ok=True)
     cargar_rag()
+
+# ── FRACTAL VM INTEGRATION ──────────────────
+@app.route('/fractal/ejecutar', methods=['POST'])
+def fractal_ejecutar():
+    try:
+        from nexus_fractal_vm import FractalVM
+        vm = FractalVM()
+        resultado = vm.ejecutar_todo()
+        return jsonify({"status": "OK", "resultado": resultado})
+    except Exception as e:
+        return jsonify({"status": "ERROR", "error": str(e)}), 500
+
+@app.route('/fractal/estado', methods=['GET'])
+def fractal_estado():
+    try:
+        from nexus_fractal_vm import FractalVM
+        vm = FractalVM()
+        return jsonify(vm.estado())
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+if __name__ == '__main__':
+    print("\n" + "=" * 50)
+    print(" ARKANI WEB v4.0 - Panel de Control")
+    print(f" Engine: {'OK' if ARKANI_OK else 'ERROR'}")
+    print(" http://0.0.0.0:8081")
+    print("=" * 50 + "\n")
+    os.makedirs(os.path.expanduser("~/NEXUS/logs"), exist_ok=True)
+    os.makedirs(os.path.join(BASE_DIR, 'templates'), exist_ok=True)
+    cargar_rag()
     socketio.run(app, host="0.0.0.0", port=8081, debug=False, allow_unsafe_werkzeug=True)
