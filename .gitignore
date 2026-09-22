@@ -1,0 +1,56 @@
+NEXUS-LANG/venv/
+__pycache__/
+*.pyc
+*.log
+# Checkpoints pesados — usar Git LFS o excluir
+NEXUS-LANG/arkani-fractal-lora/
+NEXUS-LANG/fractal_motor/*_test/
+NEXUS-LANG/fractal_motor/fractal_tokenizer/
+NEXUS-LANG/fractal_motor/ffn_test/
+NEXUS-LANG/fractal_motor/attn_test/
+*.pt
+*.npy
+*.safetensors
+*.gguf
+
+# Checkpoints LoRA (binarios grandes, no van en GitHub)
+NEXUS-LANG/arkani-fractal-lora/
+NEXUS-LANG/arkani-fractal-merged/
+NEXUS-LANG/fractal_motor/fractal_model_v1/
+
+# Backups locales
+*_BACKUP*.py
+*_BACKUP*.html
+*.backup_memoria
+
+# Logs y memoria dinámica
+NEXUS-LANG/daemon_guardian.log
+NEXUS-LANG/memoria_arkani.json
+NEXUS-LANG/conocimiento_arkani.json
+NEXUS-LANG/hipocampo.bin
+papelera/
+indice_archivos.json
+
+# Audio generado
+NEXUS-LANG/static/audio/
+
+# Datos médicos - nunca a git
+NEXUS-RAD/dicom_nxf/
+NEXUS-RAD/dicom_raw/
+
+# Binarios grandes y regenerables del módulo de voz
+piper/espeak-ng-data/
+piper/*.onnx
+piper/piper
+piper/*.so
+piper/*.so.*
+
+# Entornos y caché
+venv/
+__pycache__/
+*.pyc
+
+# Basura de pruebas
+prueba_extraida/
+prueba.nxf
+prueba_motor.nxf

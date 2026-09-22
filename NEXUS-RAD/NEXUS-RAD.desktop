@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=NEXUS-RAD
+Comment=Expediente + Worklist PACS + Visor DICOM
+Exec=/home/arkani/NEXUS/NEXUS-RAD/iniciar_nexus_rad.sh
+Icon=/home/arkani/NEXUS/NEXUS-RAD/static/icono_nexus_rad.png
+Terminal=false
+Categories=Medical;Science;

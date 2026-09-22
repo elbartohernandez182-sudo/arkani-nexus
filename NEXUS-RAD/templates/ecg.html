@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>NEXUS RAD - Electrocardiograma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+body { display:flex; min-height:100vh; }
+.nx-main { flex:1; display:flex; flex-direction:column; min-width:0; }
+.nx-content { padding:22px 28px; flex:1; overflow-y:auto; max-width:1000px; margin:0 auto; width:100%; }
+
+.dos-columnas { display:grid; grid-template-columns: 1fr 1fr; gap:24px; align-items:start; }
+@media (max-width: 800px) { .dos-columnas { grid-template-columns: 1fr; } }
+
+.lista-ecg { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.tarjeta-ecg {
+  background: var(--bg-surface-alt); border:1px solid var(--border-soft); border-radius: var(--radius-sm);
+  padding:10px 12px; cursor:pointer; font-size:0.85em; display:flex; justify-content:space-between; align-items:center;
+}
+.tarjeta-ecg:hover { border-color: var(--teal); }
+.tarjeta-ecg.activa { border-color: var(--teal); background: var(--teal-dim); }
+
+.subir-caja {
+  border:1px dashed var(--border-strong); border-radius: var(--radius); padding:16px; margin-bottom:18px;
+}
+.subir-caja input[type=file] { width:100%; margin-top:8px; }
+
+.imagen-ecg { max-width:100%; border-radius: var(--radius-sm); border:1px solid var(--border-soft); margin-bottom:14px; }
+
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:0.82em; color: var(--ink-muted); margin-bottom:6px; }
+.form-group textarea {
+  width:100%; background: var(--bg-surface-alt); border:1px solid var(--border-soft); color: var(--ink);
+  padding:10px 12px; border-radius: var(--radius-sm); font-family: var(--font-ui); font-size:0.92em; resize:vertical;
+  box-sizing:border-box;
+}
+
+.btn-group { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+.btn-action { padding:10px 16px; border-radius: var(--radius-sm); border:none; cursor:pointer; font-family: var(--font-ui); font-weight:600; font-size:0.85em; }
+.btn-guardar { background: var(--bg-surface-raised); color: var(--ink); border:1px solid var(--border-strong); }
+.btn-liberar { background: var(--teal); color:#04211c; }
+.btn-pdf { background: #d29922; color:#241c04; }
+.btn-action:disabled { opacity:0.5; cursor:not-allowed; }
+
+.estado-pill { display:inline-block; padding:3px 10px; border-radius:10px; font-size:0.78em; font-weight:600; }
+.estado-pill.borrador { background: rgba(210,153,34,0.18); color:#d29922; }
+.estado-pill.liberado { background: rgba(62,207,178,0.18); color: var(--teal); }
+.aviso { font-size:0.82em; color: var(--ink-muted); margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="nx-main">
+  <div class="nx-content">
+    <h2 style="color: var(--teal); font-family: var(--font-display);">Electrocardiograma</h2>
+    <div style="color: var(--ink-muted); font-size:0.85em; margin-bottom:16px;" id="nombre-paciente">Cargando paciente...</div>
+
+    <div class="dos-columnas">
+      <div>
+        <h3 style="font-size:0.95em; color: var(--ink);">Estudios previos</h3>
+        <div class="lista-ecg" id="lista-ecg"></div>
+      </div>
+
+      <div>
+        <div class="subir-caja">
+          <label style="font-size:0.85em; color: var(--ink-muted);">Subir nuevo trazo de ECG (imagen)</label>
+          <input type="file" id="input-imagen" accept="image/*">
+          <div class="btn-group">
+            <button class="btn-action btn-guardar" onclick="subirECG()">Subir</button>
+          </div>
+        </div>
+
+        <div id="detalle-ecg" style="display:none;">
+          <img id="img-ecg" class="imagen-ecg">
+          <div class="form-group">
+            <label>Interpretacion</label>
+            <textarea id="f-interpretacion" rows="6" placeholder="Ritmo, frecuencia, eje, hallazgos..."></textarea>
+          </div>
+          <div>Estado: <span class="estado-pill borrador" id="estado-pill">borrador</span></div>
+          <div class="btn-group">
+            <button class="btn-action btn-guardar" onclick="guardarInterpretacion(false)">Guardar borrador</button>
+            <button class="btn-action btn-liberar" onclick="guardarInterpretacion(true)">Guardar y liberar</button>
+            <button class="btn-action btn-pdf" onclick="descargarPDF()">Descargar PDF</button>
+          </div>
+          <div class="aviso" id="aviso"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "http://127.0.0.1:8090";
+const TOKEN = sessionStorage.getItem('nexus_rad_token');
+const params = new URLSearchParams(window.location.search);
+const PACIENTE_ID = params.get('paciente_id');
+
+if (!TOKEN || !PACIENTE_ID) window.location.href = '/';
+
+async function authFetch(url, options = {}) {
+  options.headers = { ...(options.headers || {}), 'Authorization': `Bearer ${TOKEN}` };
+  const res = await fetch(url, options);
+  if (res.status === 401) { sessionStorage.clear(); window.location.href = '/'; }
+  return res;
+}
+
+let ecgActual = null;
+
+async function cargarPaciente() {
+  const res = await authFetch(`${API}/pacientes/${PACIENTE_ID}`);
+  if (res.ok) {
+    const p = await res.json();
+    document.getElementById('nombre-paciente').innerText = `${p.nombre} — ${p.numero_expediente}`;
+  }
+}
+
+async function cargarLista() {
+  const res = await authFetch(`${API}/pacientes/${PACIENTE_ID}/ecg`);
+  if (!res.ok) return;
+  const ecgs = await res.json();
+  const cont = document.getElementById('lista-ecg');
+  if (!ecgs.length) { cont.innerHTML = '<div class="aviso">Sin ECG previos.</div>'; return; }
+  cont.innerHTML = ecgs.map(e => `
+    <div class="tarjeta-ecg" id="tarjeta-${e.id}" onclick="verECG(${e.id})">
+      <span>${new Date(e.fecha_creacion).toLocaleDateString()}</span>
+      <span class="estado-pill ${e.estado}">${e.estado}</span>
+    </div>
+  `).join('');
+  if (ecgs.length) verECG(ecgs[0].id);
+}
+
+async function subirECG() {
+  const archivo = document.getElementById('input-imagen').files[0];
+  if (!archivo) { alert('Selecciona una imagen del trazo primero'); return; }
+  const formData = new FormData();
+  formData.append('imagen', archivo);
+  const res = await authFetch(`${API}/pacientes/${PACIENTE_ID}/ecg`, { method: 'POST', body: formData });
+  if (!res.ok) { alert('Error al subir el ECG'); return; }
+  const ecg = await res.json();
+  document.getElementById('input-imagen').value = '';
+  await cargarLista();
+  verECG(ecg.id);
+}
+
+async function verECG(ecgId) {
+  document.querySelectorAll('.tarjeta-ecg').forEach(t => t.classList.remove('activa'));
+  document.getElementById('tarjeta-' + ecgId)?.classList.add('activa');
+
+  const res = await authFetch(`${API}/ecg/${ecgId}`);
+  if (!res.ok) return;
+  ecgActual = await res.json();
+
+  document.getElementById('detalle-ecg').style.display = 'block';
+  document.getElementById('f-interpretacion').value = ecgActual.interpretacion || '';
+  actualizarEstadoUI(ecgActual.estado);
+
+  if (ecgActual.tiene_imagen) {
+    const resImg = await authFetch(`${API}/ecg/${ecgId}/imagen`);
+    if (resImg.ok) {
+      const blob = await resImg.blob();
+      document.getElementById('img-ecg').src = URL.createObjectURL(blob);
+    }
+  }
+}
+
+function actualizarEstadoUI(estado) {
+  const pill = document.getElementById('estado-pill');
+  pill.className = 'estado-pill ' + estado;
+  pill.innerText = estado;
+}
+
+async function guardarInterpretacion(liberar) {
+  if (!ecgActual) return;
+  const interpretacion = document.getElementById('f-interpretacion').value;
+  const res = await authFetch(`${API}/ecg/${ecgActual.id}/interpretacion`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ interpretacion, liberar }),
+  });
+  const aviso = document.getElementById('aviso');
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    aviso.innerText = 'Error: ' + (err.detail || res.status);
+    return;
+  }
+  ecgActual = await res.json();
+  actualizarEstadoUI(ecgActual.estado);
+  aviso.innerText = liberar ? 'Interpretacion liberada.' : 'Borrador guardado.';
+  cargarLista();
+}
+
+async function descargarPDF() {
+  if (!ecgActual) return;
+  const res = await authFetch(`${API}/ecg/${ecgActual.id}/pdf`);
+  if (!res.ok) { document.getElementById('aviso').innerText = 'No se pudo generar el PDF.'; return; }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `ecg_${ecgActual.id}.pdf`; a.click();
+}
+
+cargarPaciente();
+cargarLista();
+</script>
+</body>
+</html>

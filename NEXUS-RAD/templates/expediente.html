@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>NEXUS RAD - Expediente Electronico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+body { display: flex; min-height: 100vh; }
+
+/* ── Rail + Topbar + main ── */
+.nx-app { display: flex; width: 100%; }
+.nx-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.nx-content { padding: 22px 28px; flex: 1; overflow-y: auto; }
+
+.selector-paciente select {
+  width: 100%; padding: 9px 12px; background: var(--bg-surface-alt); color: var(--ink);
+  border: 1px solid var(--border-soft); border-radius: var(--radius-sm); font-family: var(--font-ui);
+}
+
+/* ── Layout de 3 columnas (reusa .column ya referenciado en el JS estructural) ── */
+.layout { display: grid; grid-template-columns: 300px 1fr 340px; gap: 18px; }
+.column { background: var(--bg-surface); border: 1px solid var(--border-soft); border-radius: var(--radius);
+  padding: 20px; }
+h3 {
+  font-family: var(--font-ui); border-bottom: 1px solid var(--border-soft); padding-bottom: 10px;
+  font-size: 0.72em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--ink-muted); margin: 0 0 14px;
+}
+
+/* ── Botonera principal ── */
+.btn-action {
+  width: 100%; background: var(--teal); color: #06231d; border: none; padding: 13px;
+  font-weight: 600; font-family: var(--font-ui); border-radius: var(--radius-sm); cursor: pointer;
+  font-size: 0.85em; margin-bottom: 14px; transition: background 0.15s;
+}
+.btn-action:hover { background: #34b89e; }
+
+.paciente-header { text-align: center; margin-bottom: 22px; }
+.paciente-avatar {
+  width: 72px; height: 72px; background: linear-gradient(135deg, var(--bg-surface-raised), var(--bg-surface-alt));
+  border: 1px solid var(--border-strong); border-radius: 50%; margin: 0 auto 12px;
+  display: flex; align-items: center; justify-content: center; color: var(--ink-faint);
+}
+.paciente-avatar svg { width: 32px; height: 32px; }
+#p-nombre { font-family: var(--font-display) !important; font-weight: 600 !important; }
+
+.vitals-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 9px 0; border-bottom: 1px solid var(--border-soft); font-size: 0.86em; color: var(--ink-muted);
+}
+.vitals-row:last-child { border-bottom: none; }
+.vitals-val { font-family: var(--font-data); color: var(--teal); font-weight: 500; }
+
+.linea-antecedente { margin-bottom: 10px; font-size: 0.88em; line-height: 1.5; color: var(--ink-muted); }
+.linea-antecedente strong { color: var(--amber); }
+
+.item-cita, .item-estudio {
+  background: var(--bg-surface-alt); padding: 12px 14px; margin-bottom: 10px;
+  border-radius: var(--radius-sm); border-left: 3px solid var(--teal); font-size: 0.85em;
+}
+.item-estudio { border-left-color: var(--amber); }
+
+.estado-badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px;
+  font-size: 0.7em; text-transform: uppercase; font-weight: 600; letter-spacing: 0.03em;
+}
+.estado-badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.estado-pendiente { background: var(--amber-dim); color: var(--amber); }
+.estado-completado { background: var(--teal-dim); color: var(--teal); }
+
+/* ── Modales (mismas clases, look nuevo) ── */
+.modal {
+  display: none; position: fixed; inset: 0; background: rgba(6,9,16,0.75);
+  justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(2px);
+}
+.modal-content {
+  background: var(--bg-surface); border: 1px solid var(--border-strong); width: 620px;
+  max-height: 86vh; overflow-y: auto; padding: 28px 30px; border-radius: var(--radius);
+  box-shadow: var(--shadow-panel);
+}
+.modal-content h2 { font-family: var(--font-display); color: var(--ink) !important; font-weight: 600; }
+.modal-content h3 {
+  color: var(--teal) !important; font-size: 0.75em !important; margin: 22px 0 12px !important;
+  padding-bottom: 8px; border-bottom: 1px solid var(--border-soft);
+}
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 0.78em; color: var(--ink-muted); margin-bottom: 6px; font-weight: 500; }
+.form-group textarea, .form-group input, .form-group select {
+  width: 100%; background: var(--bg-void); border: 1px solid var(--border-soft); color: var(--ink);
+  padding: 10px 12px; border-radius: var(--radius-sm); box-sizing: border-box; font-family: var(--font-ui);
+  font-size: 0.9em;
+}
+.form-group textarea:focus, .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--teal); }
+.btn-group { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.btn-secondary {
+  background: var(--bg-surface-alt); color: var(--ink); border: 1px solid var(--border-strong);
+  padding: 9px 18px; border-radius: var(--radius-sm); cursor: pointer; font-family: var(--font-ui); font-size: 0.85em;
+}
+.btn-secondary:hover { background: var(--bg-surface-raised); }
+.input-inline-btn {
+  background: none; border: 1px dashed var(--border-strong); color: var(--teal); width: 100%;
+  padding: 9px; cursor: pointer; text-align: left; font-size: 0.82em; border-radius: var(--radius-sm);
+  margin-top: 8px; font-family: var(--font-ui);
+}
+.input-inline-btn:hover { background: var(--teal-dim); }
+.cie10-sugerencias {
+  display:none; position:absolute; top:100%; left:0; right:0; margin-top:2px; z-index:100;
+  background: var(--bg-surface); border:1px solid var(--border-strong); border-radius: var(--radius-sm);
+  max-height:220px; overflow-y:auto; box-shadow: var(--shadow-panel);
+}
+.cie10-sugerencias.abierto { display:block; }
+.cie10-sugerencias div {
+  padding:8px 10px; font-size:0.82em; cursor:pointer; border-bottom:1px solid var(--border-soft);
+}
+.cie10-sugerencias div:hover { background: var(--teal-dim); }
+.cie10-sugerencias .codigo { color: var(--teal); font-family: var(--font-data); margin-right:8px; }
+</style>
+</head>
+<body>
+<div class="nx-app">
+  <div class="nx-rail">
+    <div class="nx-rail-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2 L21 7 V17 L12 22 L3 17 V7 Z"/><path d="M12 8 V16 M8 10 V14 M16 10 V14"/></svg>
+    </div>
+    <div class="nx-rail-item activo" title="Expediente">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2h9l5 5v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>
+    </div>
+    <a href="estudios.html" class="nx-rail-item" title="Worklist PACS" style="color:inherit; text-decoration:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg>
+    </a>
+    <div class="nx-rail-item" title="Electrocardiograma" onclick="irAECG()" style="cursor:pointer;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12h4l2 7 4-14 2 7h8"/></svg>
+    </div>
+  </div>
+
+  <div class="nx-main">
+    <div class="nx-topbar">
+      <div class="nx-brand"><span class="marca-punto">Ξ</span> NEXUS RAD</div>
+      <div class="selector-paciente" id="box-selector-paciente" style="width:320px;">
+        <select id="sel-paciente" onchange="cambiarPaciente()">
+          <option value="">-- Selecciona un paciente --</option>
+        </select>
+      </div>
+      <div class="nx-sesion">
+        <span>Sesion: <strong id="sesion-nombre"></strong> (<span id="sesion-rol"></span>)</span>
+        <button class="btn-secondary" onclick="cerrarSesion()">Cerrar sesion</button>
+      </div>
+    </div>
+
+    <div class="nx-content">
+      <div id="box-nuevo-paciente" style="margin-bottom: 16px;">
+        <button class="btn-secondary" onclick="openNuevoPacienteModal()">+ Nuevo paciente</button>
+      </div>
+
+      <div id="lista-pacientes-inicial"></div>
+
+      <div class="layout" id="expediente-layout" style="display:none;">
+        <div class="column">
+          <div class="paciente-header">
+            <div class="paciente-avatar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+            </div>
+            <h2 id="p-nombre" style="margin: 5px 0; font-size: 1.2em;">---</h2>
+            <span id="p-meta" style="font-size: 0.82em; color: var(--ink-muted); font-family: var(--font-data);">---</span>
+            <div id="p-alergias-box" class="nx-alerta" style="display:none; margin-top:14px; text-align:left;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2 L22 20 H2 Z"/><path d="M12 9v5M12 17h.01"/></svg>
+              <span>ALERGIAS: <strong id="p-alergias"></strong></span>
+            </div>
+            <div id="btn-borrar-box" style="margin-top:14px;">
+              <button class="nx-btn nx-btn-peligro nx-btn-bloque" onclick="borrarExpedienteActual()">Borrar Expediente</button>
+            </div>
+          </div>
+          <h3>Ultimos Signos Vitales</h3>
+          <div id="vitals-box">
+            <div class="vitals-row"><span>Temperatura</span><span class="vitals-val" id="v-temp">-- C</span></div>
+            <div class="vitals-row"><span>Presion Art.</span><span class="vitals-val" id="v-pa">-- mmHg</span></div>
+            <div class="vitals-row"><span>Frec. Cardiaca</span><span class="vitals-val" id="v-fc">-- lpm</span></div>
+          </div>
+        </div>
+
+        <div class="column">
+          <h3>Antecedentes Patologicos</h3>
+          <div id="ant-patologicos"></div>
+          <button class="input-inline-btn" onclick="openAntModal('Patologico')">+ Agregar antecedente patologico</button>
+          <br><br>
+          <h3>Antecedentes Heredofamiliares</h3>
+          <div id="ant-heredo"></div>
+          <button class="input-inline-btn" onclick="openAntModal('Heredofamiliar')">+ Agregar antecedente heredofamiliar</button>
+          <br><br>
+          <button class="input-inline-btn" onclick="openAPNPModal()">Antecedentes No Patologicos (APNP)</button>
+          <button class="input-inline-btn" onclick="openAGOModal()">Antecedentes Gineco-Obstetricos (AGO)</button>
+        </div>
+
+        <div>
+          <button class="btn-action" onclick="openConsultaModal()">Iniciar Nueva Consulta</button>
+          <button class="btn-action" style="background: var(--amber); color:#2b1d00;" onclick="openEstudioModal()">Registrar Estudio PACS</button>
+          <div class="column">
+            <h3>Consultas Pasadas</h3>
+            <div id="historial-citas"></div>
+          </div>
+          <div class="column">
+            <h3>Estudios Radiologicos</h3>
+            <div id="historial-estudios"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NUEVO PACIENTE -->
+<div class="modal" id="modal-nuevo-paciente">
+  <div class="modal-content">
+    <h2 style="color:#58a6ff; margin-top:0;">Nuevo Paciente — Ficha de Identificacion</h2>
+    <div class="form-group"><label>Nombre completo</label><input type="text" id="np-nombre"></div>
+    <div class="form-group"><label>Fecha de nacimiento</label><input type="text" id="np-fecha" placeholder="DD/Mes/AAAA"></div>
+    <div class="form-group"><label>Sexo (biologico)</label>
+      <select id="np-sexo"><option>Masculino</option><option>Femenino</option></select>
+    </div>
+    <div class="form-group"><label>Genero</label>
+      <select id="np-genero"><option>Masculino</option><option>Femenino</option><option>Otro</option></select>
+    </div>
+    <div class="form-group"><label>Estado civil</label><input type="text" id="np-estado-civil"></div>
+    <div class="form-group"><label>Ocupacion</label><input type="text" id="np-ocupacion"></div>
+    <div class="form-group"><label>Escolaridad</label><input type="text" id="np-escolaridad"></div>
+    <div class="form-group"><label>Lugar de origen</label><input type="text" id="np-lugar-origen"></div>
+    <div class="form-group"><label>Lugar de residencia</label><input type="text" id="np-lugar-residencia"></div>
+    <div class="form-group"><label>Domicilio</label><input type="text" id="np-domicilio"></div>
+    <div class="form-group"><label>Telefono</label><input type="text" id="np-telefono"></div>
+    <div class="form-group"><label>Contacto de emergencia (nombre)</label><input type="text" id="np-emergencia-nombre"></div>
+    <div class="form-group"><label>Parentesco</label><input type="text" id="np-emergencia-parentesco"></div>
+    <div class="form-group"><label>Telefono de emergencia</label><input type="text" id="np-emergencia-telefono"></div>
+    <div class="form-group"><label>Religion (opcional, relevante para decisiones bioeticas)</label><input type="text" id="np-religion"></div>
+    <div class="form-group"><label style="color:#ff8080;">Alergias (critico)</label><textarea id="np-alergias" rows="2" placeholder="Farmacos, alimentos, latex, medios de contraste..."></textarea></div>
+    <div class="btn-group">
+      <button class="btn-secondary" onclick="closeModal('modal-nuevo-paciente')">Cancelar</button>
+      <button class="btn-action" style="width:auto; margin:0;" onclick="submitNuevoPaciente()">Crear Expediente</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL APNP -->
+<div class="modal" id="modal-apnp">
+  <div class="modal-content">
+    <h2 style="color:#58a6ff; margin-top:0;">Antecedentes Personales No Patologicos</h2>
+    <div class="form-group"><label>Tipo de vivienda</label><input type="text" id="apnp-vivienda"></div>
+    <div class="form-group"><label>Servicios basicos</label><input type="text" id="apnp-servicios"></div>
+    <div class="form-group"><label>Hacinamiento</label><input type="text" id="apnp-hacinamiento"></div>
+    <div class="form-group"><label>Convivencia con animales</label><input type="text" id="apnp-animales"></div>
+    <div class="form-group"><label>Habitos de higiene</label><textarea id="apnp-higiene" rows="2"></textarea></div>
+    <div class="form-group"><label>Alimentacion</label><textarea id="apnp-alimentacion" rows="2"></textarea></div>
+    <div class="form-group"><label>Actividad fisica</label><input type="text" id="apnp-actividad"></div>
+    <div class="form-group"><label>Esquema de vacunacion</label><input type="text" id="apnp-vacunacion"></div>
+    <div class="form-group"><label>Grupo sanguineo</label>
+      <select id="apnp-grupo"><option>O</option><option>A</option><option>B</option><option>AB</option></select>
+    </div>
+    <div class="form-group"><label>Factor Rh</label>
+      <select id="apnp-rh"><option>+</option><option>-</option></select>
+    </div>
+    <div class="form-group"><label>Tabaquismo</label><input type="text" id="apnp-tabaquismo" placeholder="ej. Indice tabaquico, o Niega"></div>
+    <div class="form-group"><label>Alcoholismo</label><input type="text" id="apnp-alcoholismo"></div>
+    <div class="form-group"><label>Otras sustancias</label><textarea id="apnp-otras" rows="2"></textarea></div>
+    <div class="btn-group">
+      <button class="btn-secondary" onclick="closeModal('modal-apnp')">Cancelar</button>
+      <button class="btn-action" style="width:auto; margin:0;" onclick="submitAPNP()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AGO -->
+<div class="modal" id="modal-ago">
+  <div class="modal-content">
+    <h2 style="color:#58a6ff; margin-top:0;">Antecedentes Gineco-Obstetricos</h2>
+    <div class="form-group"><label>Edad de menarca</label><input type="number" id="ago-menarca"></div>
+    <div class="form-group"><label>Frecuencia del ciclo</label><input type="text" id="ago-frecuencia"></div>
+    <div class="form-group"><label>Duracion del ciclo</label><input type="text" id="ago-duracion"></div>
+    <div class="form-group"><label>Cantidad</label><input type="text" id="ago-cantidad"></div>
+    <div class="form-group"><label>Fecha de Ultima Menstruacion (FUM)</label><input type="text" id="ago-fum" placeholder="DD/Mes/AAAA"></div>
+    <div class="form-group"><label>Edad IVSA</label><input type="number" id="ago-ivsa"></div>
+    <div class="form-group"><label>Numero de companeros sexuales</label><input type="number" id="ago-companeros"></div>
+    <div class="form-group"><label>Gestas</label><input type="number" id="ago-gestas"></div>
+    <div class="form-group"><label>Partos</label><input type="number" id="ago-partos"></div>
+    <div class="form-group"><label>Abortos</label><input type="number" id="ago-abortos"></div>
+    <div class="form-group"><label>Cesareas</label><input type="number" id="ago-cesareas"></div>
+    <div class="form-group"><label>Metodo de planificacion</label><input type="text" id="ago-metodo"></div>
+    <div class="form-group"><label>Fecha ultimo Papanicolaou</label><input type="text" id="ago-fecha-papa"></div>
+    <div class="form-group"><label>Resultado Papanicolaou</label><input type="text" id="ago-resultado-papa"></div>
+    <div class="form-group"><label>Fecha ultima Mastografia</label><input type="text" id="ago-fecha-masto"></div>
+    <div class="form-group"><label>Resultado Mastografia</label><input type="text" id="ago-resultado-masto"></div>
+    <div class="btn-group">
+      <button class="btn-secondary" onclick="closeModal('modal-ago')">Cancelar</button>
+      <button class="btn-action" style="width:auto; margin:0;" onclick="submitAGO()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NUEVA CONSULTA -->
+<div class="modal" id="modal-consulta">
+  <div class="modal-content">
+    <h2 style="color: #58a6ff; margin-top:0;">Nueva Evolucion Clinica</h2>
+
+    <h3 style="color:#f0883e;">6. Padecimiento Actual</h3>
+    <div class="form-group"><textarea id="f-padecimiento" rows="3" placeholder="Aparicion, localizacion, intensidad, caracter, irradiacion, agravantes, sintomas asociados (ALICIA)..."></textarea></div>
+
+    <h3 style="color:#f0883e;">PSOAP</h3>
+    <div class="form-group"><label>Subjetivo (S)</label><textarea id="f-s" rows="2"></textarea></div>
+    <div class="form-group"><label>Objetivo (O)</label><textarea id="f-o" rows="2"></textarea></div>
+    <div class="form-group"><label>Analisis (A)</label><textarea id="f-a" rows="2"></textarea></div>
+    <div class="form-group"><label>Plan (P) — tratamiento (se usa para la receta)</label><textarea id="f-p" rows="2"></textarea></div>
+
+    <h3 style="color:#f0883e;">7. Interrogatorio por Aparatos y Sistemas</h3>
+    <div class="form-group"><textarea id="f-ipas" rows="2" placeholder="Cardiovascular, respiratorio, gastrointestinal, genitourinario, neurologico, osteomuscular, piel, endocrino, psiquiatrico..."></textarea></div>
+
+    <h3 style="color:#f0883e;">8. Exploracion Fisica</h3>
+    <div class="form-group"><label>Peso (kg) / Talla (cm) / Perimetro abdominal (cm)</label>
+      <div style="display:flex; gap:8px;">
+        <input type="number" id="f-peso" step="0.1" placeholder="kg">
+        <input type="number" id="f-talla" step="0.1" placeholder="cm">
+        <input type="number" id="f-perimetro" step="0.1" placeholder="cm">
+      </div>
+    </div>
+    <div class="form-group"><label>T/A / FC / FR / Temp / SpO2</label>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="f-ta" placeholder="120/80">
+        <input type="number" id="f-fc" placeholder="FC lpm">
+        <input type="number" id="f-fr" placeholder="FR rpm">
+        <input type="number" id="f-temp" step="0.1" placeholder="Temp C">
+        <input type="number" id="f-spo2" placeholder="SpO2 %">
+      </div>
+    </div>
+    <div class="form-group"><label>Habitus exterior</label><input type="text" id="f-habitus"></div>
+    <div class="form-group"><label>Cabeza y cuello</label><input type="text" id="f-cabeza-cuello"></div>
+    <div class="form-group"><label>Torax</label><input type="text" id="f-torax"></div>
+    <div class="form-group"><label>Abdomen</label><input type="text" id="f-abdomen"></div>
+    <div class="form-group"><label>Extremidades</label><input type="text" id="f-extremidades"></div>
+    <div class="form-group"><label>Columna y pelvis</label><input type="text" id="f-columna"></div>
+    <div class="form-group"><label>Neurologico</label><input type="text" id="f-neurologico"></div>
+
+    <h3 style="color:#f0883e;">9. Resultados de Laboratorio</h3>
+    <div class="form-group"><textarea id="f-laboratorio" rows="2"></textarea></div>
+
+    <h3 style="color:#f0883e;">10. Diagnosticos</h3>
+    <div class="form-group"><label>Diagnostico sindromatico</label><input type="text" id="f-dx-sindromatico"></div>
+    <div class="form-group"><label>Diagnostico presuntivo</label><input type="text" id="f-dx-presuntivo"></div>
+    <div class="form-group">
+      <label>Diagnostico CIE-10 (con catalogo automatico -- escribe el codigo o la enfermedad)</label>
+      <div style="display:flex; gap:8px; position:relative;">
+        <input type="text" id="f-cie10-codigo" placeholder="ej. J18.9" style="max-width:110px;" autocomplete="off">
+        <input type="text" id="f-cie10-desc" placeholder="ej. Neumonia, no especificada" autocomplete="off">
+        <div id="cie10-sugerencias" class="cie10-sugerencias"></div>
+      </div>
+    </div>
+    <div class="form-group"><label>Diagnosticos diferenciales</label><textarea id="f-dx-diferenciales" rows="2"></textarea></div>
+
+    <h3 style="margin-top: 15px; color:#f0883e;">Modulo Radiologia (opcional)</h3>
+    <div class="form-group"><input type="text" id="f-estudio" placeholder="Estudio (ej. TC Abdomen, RX Torax)"></div>
+    <div class="form-group"><textarea id="f-hallazgos" placeholder="Hallazgos radiologicos..." rows="2"></textarea></div>
+
+    <div class="btn-group">
+      <button class="btn-secondary" onclick="closeModal('modal-consulta')">Cancelar</button>
+      <button class="btn-action" style="width:auto; margin:0;" onclick="submitConsulta()">Guardar Registro</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ANTECEDENTE -->
+<div class="modal" id="modal-antecedente">
+  <div class="modal-content">
+    <h2 id="ant-modal-title" style="color: #f0883e; margin-top:0;">Agregar Antecedente</h2>
+    <input type="hidden" id="f-ant-tipo">
+    <div class="form-group"><label>Clave (ej. Traumatismo, Diabetes)</label><input type="text" id="f-ant-clave"></div>
+    <div class="form-group"><label>Descripcion</label><textarea id="f-ant-desc" rows="3"></textarea></div>
+    <div class="btn-group">
+      <button class="btn-secondary" onclick="closeModal('modal-antecedente')">Cerrar</button>
+      <button class="btn-action" style="width:auto; margin:0;" onclick="submitAntecedente()">Insertar Registro</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ESTUDIO PACS -->
+<div class="modal" id="modal-estudio">
+  <div class="modal-content">
+    <h2 style="color:#f0883e; margin-top:0;">Registrar Estudio PACS</h2>
+    <div class="form-group"><label>Accession Number (obligatorio)</label><input type="text" id="es-accession" required></div>
+    <div class="form-group"><label>Modalidad</label>
+      <select id="es-modalidad"><option>DX</option><option>CT</option><option>MR</option><option>US</option></select>
+    </div>
+    <div class="form-group"><label>Prioridad de interpretacion</label>
+      <select id="es-prioridad">
+        <option value="rutina">Rutina (24 horas)</option>
+        <option value="urgente">Urgente (2 horas)</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Descripcion del estudio</label><input type="text" id="es-desc" placeholder="ej. TC Craneal simple"></div>
+    <div class="form-group">
+      <label>Archivo DICOM (opcional, se puede subir despues)</label>
+      <input type="file" id="es-dicom-file" accept=".dcm,.dicom,*/*" multiple webkitdirectory>
+      <div class="hint" style="margin-top:4px;">Selecciona la carpeta completa del estudio (todos los cortes/imagenes).</div>
+      <div id="es-upload-status" style="font-size:0.8em; color:#8b949e; margin-top:4px;"></div>
+    </div>
+    <div class="btn-group">
+      <button class="btn-secondary" onclick="closeModal('modal-estudio')">Cancelar</button>
+      <button class="btn-action" style="width:auto; margin:0;" onclick="submitEstudio()">Registrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "http://127.0.0.1:8090";
+let PACIENTE_ID = null;
+let MEDICOS_DISPONIBLES = [];
+const TOKEN = sessionStorage.getItem('nexus_rad_token');
+const ROL = sessionStorage.getItem('nexus_rad_rol');
+const NOMBRE_SESION = sessionStorage.getItem('nexus_rad_nombre');
+const MI_PACIENTE_ID = sessionStorage.getItem('nexus_rad_paciente_id');
+
+function cerrarSesion() {
+  sessionStorage.clear();
+  window.location.href = '/';
+}
+
+function irAECG() {
+  if (!PACIENTE_ID) { alert('Primero selecciona un paciente'); return; }
+  window.open(`ecg.html?paciente_id=${PACIENTE_ID}`, '_blank');
+}
+
+let cie10DebounceId = null;
+function buscarCie10(desdeCampo) {
+  clearTimeout(cie10DebounceId);
+  cie10DebounceId = setTimeout(async () => {
+    const codigo = document.getElementById('f-cie10-codigo').value.trim();
+    const desc = document.getElementById('f-cie10-desc').value.trim();
+    const q = desdeCampo === 'codigo' ? codigo : desc;
+    const caja = document.getElementById('cie10-sugerencias');
+    if (q.length < 2) { caja.classList.remove('abierto'); return; }
+    try {
+      const res = await authFetch(`${API}/cie10/buscar?q=${encodeURIComponent(q)}`);
+      if (!res.ok) return;
+      const datos = await res.json();
+      if (!datos.resultados.length) { caja.classList.remove('abierto'); return; }
+      caja.innerHTML = datos.resultados.map(r =>
+        `<div onclick="elegirCie10('${r.codigo}', '${r.descripcion.replace(/'/g, "\\'")}')"><span class="codigo">${r.codigo}</span>${r.descripcion}</div>`
+      ).join('');
+      caja.classList.add('abierto');
+    } catch (e) { console.error('Error buscando CIE-10', e); }
+  }, 200);
+}
+function elegirCie10(codigo, descripcion) {
+  document.getElementById('f-cie10-codigo').value = codigo;
+  document.getElementById('f-cie10-desc').value = descripcion;
+  document.getElementById('cie10-sugerencias').classList.remove('abierto');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const cCod = document.getElementById('f-cie10-codigo');
+  const cDesc = document.getElementById('f-cie10-desc');
+  if (cCod) cCod.addEventListener('input', () => buscarCie10('codigo'));
+  if (cDesc) cDesc.addEventListener('input', () => buscarCie10('desc'));
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.cie10-sugerencias') && e.target.id !== 'f-cie10-codigo' && e.target.id !== 'f-cie10-desc') {
+      document.getElementById('cie10-sugerencias')?.classList.remove('abierto');
+    }
+  });
+});
+
+// Wrapper de fetch: agrega el token de sesion y maneja 401 (sesion vencida)
+async function authFetch(url, options = {}) {
+  options.headers = { ...(options.headers || {}), 'Authorization': `Bearer ${TOKEN}` };
+  const res = await fetch(url, options);
+  if (res.status === 401) {
+    alert('Tu sesion expiro o no es valida. Inicia sesion de nuevo.');
+    cerrarSesion();
+    throw new Error('sesion invalida');
+  }
+  return res;
+}
+
+function iniciarVistaSegunRol() {
+  if (!TOKEN || !ROL) { window.location.href = '/'; return; }
+
+  document.getElementById('sesion-nombre').innerText = NOMBRE_SESION;
+  document.getElementById('sesion-rol').innerText =
+    ROL === 'medico' ? 'Medico' : ROL === 'medico_radiologo' ? 'Medico Radiologo' : 'Paciente';
+
+  const esMedico = (ROL === 'medico' || ROL === 'medico_radiologo');
+
+  // Ocultar acciones de edicion si es paciente (ademas de que el backend ya las bloquea)
+  document.querySelectorAll('.btn-action, #box-nuevo-paciente, #btn-borrar-box').forEach(el => {
+    el.style.display = esMedico ? '' : 'none';
+  });
+
+  if (esMedico) {
+    document.getElementById('box-selector-paciente').style.display = 'block';
+    cargarListaPacientes();
+    cargarMedicosDisponibles();
+  } else {
+    // El paciente entra directo a su propio expediente, sin selector
+    document.getElementById('box-selector-paciente').style.display = 'none';
+    PACIENTE_ID = parseInt(MI_PACIENTE_ID);
+    document.getElementById('expediente-layout').style.display = 'grid';
+    cargarExpediente();
+  }
+}
+
+async function cargarListaPacientes() {
+  const res = await authFetch(`${API}/pacientes/`);
+  const pacientes = await res.json();
+  const sel = document.getElementById('sel-paciente');
+  sel.innerHTML = '<option value="">-- Selecciona un paciente --</option>';
+  pacientes.forEach(p => {
+    sel.innerHTML += `<option value="${p.id}">${p.numero_expediente} - ${p.nombre}</option>`;
+  });
+  renderizarListaPacientesInicial(pacientes);
+}
+
+function renderizarListaPacientesInicial(pacientes) {
+  const cont = document.getElementById('lista-pacientes-inicial');
+  if (!cont) return;
+  if (!pacientes.length) {
+    cont.innerHTML = `<div class="nx-card"><p style="color:var(--ink-muted); text-align:center; margin:10px 0;">Aun no hay pacientes registrados. Usa "+ Nuevo paciente" arriba.</p></div>`;
+    return;
+  }
+  const filas = pacientes.map(p => `
+    <div class="nx-linea" style="display:flex; justify-content:space-between; align-items:center;">
+      <div><strong>${p.nombre}</strong> <span class="nx-meta">&middot; ${p.numero_expediente}</span></div>
+      <button class="nx-btn" onclick="document.getElementById('sel-paciente').value='${p.id}'; cambiarPaciente();">Abrir expediente</button>
+    </div>`).join('');
+  cont.innerHTML = `<div class="nx-card acento-teal"><div class="nx-card-titulo">Lista de Pacientes / Expedientes (${pacientes.length})</div>${filas}</div>`;
+}
+
+async function cargarMedicosDisponibles() {
+  const res = await authFetch(`${API}/usuarios/medicos`);
+  MEDICOS_DISPONIBLES = await res.json();
+}
+
+async function asignarEstudio(estudioId) {
+  const sel = document.getElementById(`asignar-${estudioId}`);
+  const medicoId = sel.value;
+  if (!medicoId) { alert('Selecciona un radiologo primero'); return; }
+  const res = await authFetch(`${API}/pacs/estudios/${estudioId}/asignar`, {
+    method: 'PATCH', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ medico_asignado_id: parseInt(medicoId) })
+  });
+  if (res.ok) { cargarExpediente(); } else { alert('No se pudo asignar el radiologo'); }
+}
+
+async function borrarEstudio(estudioId) {
+  const confirmacion = confirm('Esto borrara el estudio y su archivo DICOM permanentemente. Continuar?');
+  if (!confirmacion) return;
+  const res = await authFetch(`${API}/pacs/estudios/${estudioId}?confirmar=true`, { method: 'DELETE' });
+  if (res.ok) { cargarExpediente(); } else { alert('No se pudo borrar el estudio'); }
+}
+
+function cambiarPaciente() {
+  const val = document.getElementById('sel-paciente').value;
+  if (!val) {
+    document.getElementById('expediente-layout').style.display = 'none';
+    document.getElementById('lista-pacientes-inicial').style.display = 'block';
+    return;
+  }
+  PACIENTE_ID = parseInt(val);
+  document.getElementById('expediente-layout').style.display = 'grid';
+  document.getElementById('lista-pacientes-inicial').style.display = 'none';
+  cargarExpediente();
+}
+
+async function cargarExpediente() {
+  if (!PACIENTE_ID) return;
+  const res = await authFetch(`${API}/pacientes/${PACIENTE_ID}`);
+  const data = await res.json();
+
+  document.getElementById('p-nombre').innerText = data.nombre;
+  document.getElementById('p-meta').innerText = (data.fecha_nacimiento || '--') + " | " + (data.genero || '--') + " | " + data.numero_expediente;
+
+  const alergiasBox = document.getElementById('p-alergias-box');
+  if (data.alergias && data.alergias.trim()) {
+    document.getElementById('p-alergias').innerText = data.alergias;
+    alergiasBox.style.display = 'block';
+  } else {
+    alergiasBox.style.display = 'none';
+  }
+
+  const ultimaConsulta = data.consultas[0];
+  if (ultimaConsulta) {
+    document.getElementById('v-temp').innerText = (ultimaConsulta.temperatura ?? '--') + ' C';
+    document.getElementById('v-pa').innerText = (ultimaConsulta.presion_arterial ?? '--') + ' mmHg';
+    document.getElementById('v-fc').innerText = (ultimaConsulta.frecuencia_cardiaca ?? '--') + ' lpm';
+  }
+
+  const boxPat = document.getElementById('ant-patologicos');
+  const boxHer = document.getElementById('ant-heredo');
+  boxPat.innerHTML = ""; boxHer.innerHTML = "";
+  data.antecedentes.forEach(a => {
+    const html = `<div class="linea-antecedente">&#10003; <strong>${a.clave || a.tipo}:</strong> ${a.descripcion}</div>`;
+    if (a.tipo === 'Patologico') boxPat.innerHTML += html;
+    else boxHer.innerHTML += html;
+  });
+
+  const boxHist = document.getElementById('historial-citas');
+  boxHist.innerHTML = "";
+  data.consultas.forEach(c => {
+    const cie10 = c.diagnostico_cie10_codigo ? `<br><span style="color: var(--teal); font-family: var(--font-data);">CIE-10 ${c.diagnostico_cie10_codigo}: ${c.diagnostico_cie10_descripcion || ''}</span>` : '';
+    boxHist.innerHTML += `<div class="item-cita"><strong>${new Date(c.fecha).toLocaleDateString()}</strong> - ${c.analisis || ''}${cie10}<br><span style="color:var(--ink-muted);">${c.plan || ''}</span><br><button class="input-inline-btn" style="margin-top:6px;" onclick="descargarReceta(${c.id})">Generar Receta PDF</button></div>`;
+  });
+
+  const boxEst = document.getElementById('historial-estudios');
+  boxEst.innerHTML = "";
+  data.estudios_pacs.forEach(e => {
+    const badge = e.estado === 'completado' ? 'estado-completado' : 'estado-pendiente';
+    const badgePrioridad = e.prioridad === 'urgente' ? 'estado-pendiente' : 'estado-completado';
+    const medicoTxt = e.medico_asignado_nombre ? ` &middot; Dr(a). ${e.medico_asignado_nombre}` : ' &middot; Sin asignar';
+    const yaTieneArchivo = e.ruta_archivo_nxf
+      ? `Archivo cargado <button class="input-inline-btn" style="display:inline-block; width:auto; padding:4px 10px;" onclick="abrirVisor(${e.id})">Ver estudio</button>`
+      : `<input type="file" id="dicom-${e.id}" multiple webkitdirectory style="width:100%; margin-top:6px;"><button class="input-inline-btn" onclick="subirDicomEstudio(${e.id})">Subir DICOM (carpeta completa)</button>`;
+    const opcionesMedicos = MEDICOS_DISPONIBLES.map(m =>
+      `<option value="${m.id}" ${e.medico_asignado_id === m.id ? 'selected' : ''}>${m.nombre}</option>`).join('');
+    boxEst.innerHTML += `<div class="item-estudio">
+      <strong>${e.modalidad}</strong> - ${e.descripcion_estudio}${medicoTxt}<br>
+      <span class="estado-badge ${badge}">${e.estado}</span> <span class="estado-badge ${badgePrioridad}">${e.prioridad}</span>
+      <div id="dicom-status-${e.id}" style="margin-top:6px; font-size:0.85em;">${yaTieneArchivo}</div>
+      <div style="margin-top:8px; display:flex; gap:6px; align-items:center;">
+        <select id="asignar-${e.id}" style="flex:1; padding:6px; background:var(--bg-void); color:var(--ink); border:1px solid var(--border-soft); border-radius:4px; font-size:0.8em;">
+          <option value="">-- Asignar radiologo --</option>${opcionesMedicos}
+        </select>
+        <button class="input-inline-btn" style="width:auto; margin:0;" onclick="asignarEstudio(${e.id})">Asignar</button>
+      </div>
+      <button class="input-inline-btn" style="border-color:var(--coral); color:var(--coral); margin-top:6px;" onclick="borrarEstudio(${e.id})">Borrar estudio</button>
+    </div>`;
+  });
+}
+
+function openNuevoPacienteModal() { document.getElementById('modal-nuevo-paciente').style.display = 'flex'; }
+function openConsultaModal() { document.getElementById('modal-consulta').style.display = 'flex'; }
+function openEstudioModal() { document.getElementById('modal-estudio').style.display = 'flex'; }
+function openAntModal(tipo) {
+  document.getElementById('f-ant-tipo').value = tipo;
+  document.getElementById('ant-modal-title').innerText = `Nuevo Antecedente ${tipo}`;
+  document.getElementById('modal-antecedente').style.display = 'flex';
+}
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+async function submitNuevoPaciente() {
+  const payload = {
+    nombre: document.getElementById('np-nombre').value,
+    fecha_nacimiento: document.getElementById('np-fecha').value,
+    sexo: document.getElementById('np-sexo').value,
+    genero: document.getElementById('np-genero').value,
+    estado_civil: document.getElementById('np-estado-civil').value,
+    ocupacion: document.getElementById('np-ocupacion').value,
+    escolaridad: document.getElementById('np-escolaridad').value,
+    lugar_origen: document.getElementById('np-lugar-origen').value,
+    lugar_residencia: document.getElementById('np-lugar-residencia').value,
+    domicilio: document.getElementById('np-domicilio').value,
+    telefono: document.getElementById('np-telefono').value,
+    contacto_emergencia_nombre: document.getElementById('np-emergencia-nombre').value,
+    contacto_emergencia_parentesco: document.getElementById('np-emergencia-parentesco').value,
+    contacto_emergencia_telefono: document.getElementById('np-emergencia-telefono').value,
+    religion: document.getElementById('np-religion').value,
+    alergias: document.getElementById('np-alergias').value,
+    preferencia_almacenamiento: sessionStorage.getItem('nexus_rad_almacenamiento') || 'servidor',
+  };
+  await authFetch(`${API}/pacientes/`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  closeModal('modal-nuevo-paciente');
+  cargarListaPacientes();
+}
+
+function openAPNPModal() { document.getElementById('modal-apnp').style.display = 'flex'; }
+function openAGOModal() { document.getElementById('modal-ago').style.display = 'flex'; }
+
+async function submitAPNP() {
+  const payload = {
+    tipo_vivienda: document.getElementById('apnp-vivienda').value,
+    servicios_basicos: document.getElementById('apnp-servicios').value,
+    hacinamiento: document.getElementById('apnp-hacinamiento').value,
+    convivencia_animales: document.getElementById('apnp-animales').value,
+    habitos_higiene: document.getElementById('apnp-higiene').value,
+    alimentacion: document.getElementById('apnp-alimentacion').value,
+    actividad_fisica: document.getElementById('apnp-actividad').value,
+    esquema_vacunacion: document.getElementById('apnp-vacunacion').value,
+    grupo_sanguineo: document.getElementById('apnp-grupo').value,
+    factor_rh: document.getElementById('apnp-rh').value,
+    tabaquismo: document.getElementById('apnp-tabaquismo').value,
+    alcoholismo: document.getElementById('apnp-alcoholismo').value,
+    otras_sustancias: document.getElementById('apnp-otras').value,
+  };
+  await authFetch(`${API}/pacientes/${PACIENTE_ID}/apnp`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  closeModal('modal-apnp');
+  alert('Antecedentes no patologicos guardados');
+}
+
+async function submitAGO() {
+  const payload = {
+    menarca_edad: document.getElementById('ago-menarca').value || null,
+    ciclo_frecuencia: document.getElementById('ago-frecuencia').value,
+    ciclo_duracion: document.getElementById('ago-duracion').value,
+    ciclo_cantidad: document.getElementById('ago-cantidad').value,
+    fum: document.getElementById('ago-fum').value,
+    ivsa_edad: document.getElementById('ago-ivsa').value || null,
+    num_companeros_sexuales: document.getElementById('ago-companeros').value || null,
+    gestas: document.getElementById('ago-gestas').value || null,
+    partos: document.getElementById('ago-partos').value || null,
+    abortos: document.getElementById('ago-abortos').value || null,
+    cesareas: document.getElementById('ago-cesareas').value || null,
+    metodo_planificacion: document.getElementById('ago-metodo').value,
+    fecha_ultimo_papanicolaou: document.getElementById('ago-fecha-papa').value,
+    resultado_papanicolaou: document.getElementById('ago-resultado-papa').value,
+    fecha_ultima_mastografia: document.getElementById('ago-fecha-masto').value,
+    resultado_mastografia: document.getElementById('ago-resultado-masto').value,
+  };
+  await authFetch(`${API}/pacientes/${PACIENTE_ID}/ago`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  closeModal('modal-ago');
+  alert('Antecedentes gineco-obstetricos guardados');
+}
+
+async function submitConsulta() {
+  const payload = {
+    padecimiento_actual: document.getElementById('f-padecimiento').value,
+    ipas: document.getElementById('f-ipas').value,
+    peso_kg: document.getElementById('f-peso').value || null,
+    talla_cm: document.getElementById('f-talla').value || null,
+    perimetro_abdominal: document.getElementById('f-perimetro').value || null,
+    presion_arterial: document.getElementById('f-ta').value,
+    frecuencia_cardiaca: document.getElementById('f-fc').value || null,
+    frecuencia_respiratoria: document.getElementById('f-fr').value || null,
+    temperatura: document.getElementById('f-temp').value || null,
+    spo2: document.getElementById('f-spo2').value || null,
+    habitus_exterior: document.getElementById('f-habitus').value,
+    exploracion_cabeza_cuello: document.getElementById('f-cabeza-cuello').value,
+    exploracion_torax: document.getElementById('f-torax').value,
+    exploracion_abdomen: document.getElementById('f-abdomen').value,
+    exploracion_extremidades: document.getElementById('f-extremidades').value,
+    exploracion_columna_pelvis: document.getElementById('f-columna').value,
+    exploracion_neurologico: document.getElementById('f-neurologico').value,
+    resultados_laboratorio: document.getElementById('f-laboratorio').value,
+    diagnostico_sindromatico: document.getElementById('f-dx-sindromatico').value,
+    diagnostico_presuntivo: document.getElementById('f-dx-presuntivo').value,
+    diagnostico_cie10_codigo: document.getElementById('f-cie10-codigo').value,
+    diagnostico_cie10_descripcion: document.getElementById('f-cie10-desc').value,
+    diagnosticos_diferenciales: document.getElementById('f-dx-diferenciales').value,
+    subjetivo: document.getElementById('f-s').value,
+    objetivo: document.getElementById('f-o').value,
+    analisis: document.getElementById('f-a').value,
+    plan: document.getElementById('f-p').value,
+    estudio_rad: document.getElementById('f-estudio').value,
+    hallazgos_rad: document.getElementById('f-hallazgos').value,
+  };
+  await authFetch(`${API}/pacientes/${PACIENTE_ID}/consultas/`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  closeModal('modal-consulta');
+  cargarExpediente();
+}
+
+async function submitAntecedente() {
+  const payload = {
+    tipo: document.getElementById('f-ant-tipo').value,
+    clave: document.getElementById('f-ant-clave').value,
+    descripcion: document.getElementById('f-ant-desc').value,
+  };
+  await authFetch(`${API}/pacientes/${PACIENTE_ID}/antecedentes/`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  closeModal('modal-antecedente');
+  cargarExpediente();
+}
+
+async function submitEstudio() {
+  const accession = document.getElementById('es-accession').value.trim();
+  if (!accession) { alert('El Accession Number es obligatorio'); return; }
+
+  const payload = {
+    accession_number: accession,
+    modalidad: document.getElementById('es-modalidad').value,
+    prioridad: document.getElementById('es-prioridad').value,
+    descripcion_estudio: document.getElementById('es-desc').value,
+  };
+  const res = await authFetch(`${API}/pacientes/${PACIENTE_ID}/pacs/estudios/`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({detail: 'Error desconocido'}));
+    alert('Error al registrar el estudio: ' + (err.detail || res.status));
+    return;
+  }
+  const estudio = await res.json();
+
+  const archivos = document.getElementById('es-dicom-file').files;
+  if (archivos.length > 0) {
+    await subirArchivosDicom(estudio.id, archivos);
+  }
+
+  closeModal('modal-estudio');
+  document.getElementById('es-dicom-file').value = '';
+  cargarExpediente();
+}
+
+async function subirArchivosDicom(estudioId, archivos) {
+  const formData = new FormData();
+  for (const archivo of archivos) {
+    formData.append('archivos', archivo);
+  }
+  const res = await authFetch(`${API}/pacs/estudios/${estudioId}/upload_dicom`, { method: 'POST', body: formData });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({detail: 'Error desconocido'}));
+    alert('Error subiendo DICOM: ' + (err.detail || res.status));
+    return false;
+  }
+  const data = await res.json();
+  console.log(`Estudio empaquetado: ${data.archivos_empaquetados} archivos`);
+  return true;
+}
+
+async function subirDicomEstudio(estudioId) {
+  const input = document.getElementById(`dicom-${estudioId}`);
+  const archivos = input.files;
+  if (!archivos.length) { alert('Selecciona la carpeta del estudio primero'); return; }
+  const statusBox = document.getElementById(`dicom-status-${estudioId}`);
+  statusBox.innerText = `Subiendo ${archivos.length} archivos y empaquetando en .nxf...`;
+  const ok = await subirArchivosDicom(estudioId, archivos);
+  if (ok) { statusBox.innerText = 'OK, actualizando...'; cargarExpediente(); }
+}
+
+async function descargarReceta(consultaId) {
+  if (!PACIENTE_ID) return;
+  const res = await authFetch(`${API}/pacientes/${PACIENTE_ID}/consultas/${consultaId}/receta`);
+  const blob = await res.blob();
+  const url = window.URL.createObjectURL(blob);
+
+  // Siempre se guarda en el servidor (RECETAS_DIR) -- eso ya paso al generarla.
+  // Ademas, si el usuario eligio "local" al iniciar sesion, forzamos tambien
+  // una descarga real a su disco, no solo abrirla para ver.
+  const preferencia = sessionStorage.getItem('nexus_rad_almacenamiento');
+  if (preferencia === 'local') {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `receta_${PACIENTE_ID}_${consultaId}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  window.open(url, '_blank');
+}
+
+async function borrarExpedienteActual() {
+  if (!PACIENTE_ID) return;
+  const nombre = document.getElementById('p-nombre').innerText;
+  const confirmacion = prompt(`Esto borrara PERMANENTEMENTE el expediente de "${nombre}" y todo su historial.\n\nEscribe BORRAR para confirmar:`);
+  if (confirmacion !== 'BORRAR') { return; }
+  const res = await authFetch(`${API}/pacientes/${PACIENTE_ID}?confirmar=true`, { method: 'DELETE' });
+  if (res.ok) {
+    alert('Expediente eliminado.');
+    PACIENTE_ID = null;
+    document.getElementById('expediente-layout').style.display = 'none';
+    cargarListaPacientes();
+  } else {
+    alert('No se pudo borrar el expediente.');
+  }
+}
+
+function abrirVisor(estudioId) {
+  window.open(`visor.html?id=${estudioId}`, '_blank');
+}
+
+window.onload = iniciarVistaSegunRol;
+</script>
+</body>
+</html>

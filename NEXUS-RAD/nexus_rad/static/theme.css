@@ -1,0 +1,256 @@
+/* ============================================================
+   NEXUS RAD — Tema visual compartido
+   Paleta: azul-marino clinico + teal (normal) + ambar (urgente)
+   Tipografia: Spectral (display/nombres) + Inter (UI) + IBM Plex Mono (datos)
+   ============================================================ */
+
+:root {
+  --bg-void: #0a0e17;
+  --bg-surface: #121a2b;
+  --bg-surface-alt: #182238;
+  --bg-surface-raised: #1d2842;
+  --border-soft: #253150;
+  --border-strong: #33436b;
+
+  --teal: #3ecfb2;
+  --teal-dim: #3ecfb233;
+  --amber: #f2a93b;
+  --amber-dim: #f2a93b26;
+  --coral: #ef6a6a;
+  --coral-dim: #ef6a6a26;
+  --violet: #9c8cf0;
+
+  --ink: #e9edf5;
+  --ink-muted: #8a97b3;
+  --ink-faint: #5b6785;
+
+  --font-display: 'Spectral', Georgia, serif;
+  --font-ui: 'Inter', 'Segoe UI', sans-serif;
+  --font-data: 'IBM Plex Mono', 'Courier New', monospace;
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow-panel: 0 8px 24px rgba(0,0,0,0.35);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--bg-void);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  margin: 0;
+}
+
+::selection { background: var(--teal-dim); color: var(--teal); }
+
+/* ── Scrollbar discreto ── */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-void); }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 5px; }
+
+/* ── Rail lateral de navegacion ── */
+.nx-rail {
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 0;
+  gap: 4px;
+  width: 64px;
+  flex-shrink: 0;
+}
+.nx-rail-logo {
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--teal);
+  margin-bottom: 18px;
+}
+.nx-rail-item {
+  width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.nx-rail-item:hover { background: var(--bg-surface-alt); color: var(--ink); }
+.nx-rail-item.activo { background: var(--teal-dim); color: var(--teal); }
+.nx-rail-item svg { width: 20px; height: 20px; }
+
+/* ── Topbar ── */
+.nx-topbar {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-soft);
+  padding: 14px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.nx-brand {
+  font-family: var(--font-display);
+  font-size: 1.3em;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nx-brand .marca-punto { color: var(--teal); }
+.nx-sesion { font-size: 0.82em; color: var(--ink-muted); display: flex; align-items: center; gap: 12px; }
+.nx-sesion strong { color: var(--teal); font-weight: 600; }
+
+/* ── Tarjetas ── */
+.nx-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+.nx-card.acento-teal { border-left: 3px solid var(--teal); }
+.nx-card.acento-ambar { border-left: 3px solid var(--amber); }
+.nx-card.acento-coral { border-left: 3px solid var(--coral); }
+.nx-card.acento-violeta { border-left: 3px solid var(--violet); }
+
+.nx-card-titulo {
+  font-family: var(--font-ui);
+  font-size: 0.72em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  margin: 0 0 14px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Botones ── */
+.nx-btn {
+  font-family: var(--font-ui);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-alt);
+  color: var(--ink);
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.85em;
+  font-weight: 500;
+  transition: all 0.15s;
+}
+.nx-btn:hover { background: var(--bg-surface-raised); border-color: var(--ink-faint); }
+.nx-btn-primario { background: var(--teal); border-color: var(--teal); color: #06231d; font-weight: 600; }
+.nx-btn-primario:hover { background: #34b89e; }
+.nx-btn-peligro { background: transparent; border-color: var(--coral); color: var(--coral); }
+.nx-btn-peligro:hover { background: var(--coral-dim); }
+.nx-btn-texto { background: none; border: none; color: var(--teal); cursor: pointer; font-size: 0.85em; padding: 4px 0; }
+.nx-btn-texto:hover { text-decoration: underline; }
+.nx-btn-bloque { width: 100%; text-align: center; }
+
+/* ── Formularios ── */
+.nx-campo { margin-bottom: 14px; }
+.nx-campo label {
+  display: block; font-size: 0.78em; color: var(--ink-muted);
+  margin-bottom: 6px; font-weight: 500;
+}
+.nx-campo input, .nx-campo select, .nx-campo textarea {
+  width: 100%; background: var(--bg-void); border: 1px solid var(--border-soft);
+  color: var(--ink); padding: 10px 12px; border-radius: var(--radius-sm);
+  font-family: var(--font-ui); font-size: 0.92em; box-sizing: border-box;
+}
+.nx-campo input:focus, .nx-campo select:focus, .nx-campo textarea:focus {
+  outline: none; border-color: var(--teal);
+}
+.nx-hint { font-size: 0.76em; color: var(--ink-faint); margin-top: 4px; }
+
+/* ── Datos clinicos (firma tipografica) ── */
+.nx-dato {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+}
+.nx-vital {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 9px 0; border-bottom: 1px solid var(--border-soft);
+}
+.nx-vital:last-child { border-bottom: none; }
+.nx-vital-label { font-size: 0.8em; color: var(--ink-muted); }
+.nx-vital-valor { font-family: var(--font-data); font-size: 1.05em; color: var(--teal); font-weight: 500; }
+.nx-vital-unidad { font-size: 0.7em; color: var(--ink-faint); margin-left: 3px; }
+
+/* ── Badges de estado / urgencia ── */
+.nx-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 0.72em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;
+}
+.nx-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.nx-badge-normal { background: var(--teal-dim); color: var(--teal); }
+.nx-badge-urgente { background: var(--amber-dim); color: var(--amber); }
+.nx-badge-critico { background: var(--coral-dim); color: var(--coral); }
+
+/* ── Reloj de urgencia (2h / 24h) ── */
+.nx-reloj { display: flex; align-items: center; gap: 6px; font-family: var(--font-data); font-size: 0.78em; }
+.nx-reloj svg { width: 13px; height: 13px; }
+.nx-reloj.urgente { color: var(--amber); }
+.nx-reloj.rutina { color: var(--teal); }
+.nx-reloj.vencido { color: var(--coral); }
+
+/* ── Lineas de antecedentes/consultas ── */
+.nx-linea {
+  padding: 12px 14px; margin-bottom: 8px;
+  background: var(--bg-surface-alt); border-radius: var(--radius-sm);
+  border-left: 2px solid var(--border-strong);
+  font-size: 0.88em;
+}
+.nx-linea strong { color: var(--ink); }
+.nx-linea .nx-meta { color: var(--ink-faint); font-size: 0.85em; }
+
+/* ── Avatar de paciente ── */
+.nx-avatar {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--bg-surface-raised), var(--bg-surface-alt));
+  border: 1px solid var(--border-strong);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-faint); margin: 0 auto 12px;
+}
+.nx-avatar svg { width: 34px; height: 34px; }
+
+.nx-nombre-paciente {
+  font-family: var(--font-display); font-size: 1.25em; font-weight: 600;
+  color: var(--ink); text-align: center; margin: 0 0 2px;
+}
+
+/* ── Modal ── */
+.nx-modal-fondo {
+  display: none; position: fixed; inset: 0; background: rgba(6,9,16,0.75);
+  justify-content: center; align-items: center; z-index: 1000;
+  backdrop-filter: blur(2px);
+}
+.nx-modal {
+  background: var(--bg-surface); border: 1px solid var(--border-strong);
+  border-radius: var(--radius); width: 620px; max-height: 86vh; overflow-y: auto;
+  padding: 28px 30px; box-shadow: var(--shadow-panel);
+}
+.nx-modal h2 {
+  font-family: var(--font-display); color: var(--ink); margin: 0 0 20px;
+  font-size: 1.3em; font-weight: 600;
+}
+.nx-modal h3 {
+  font-family: var(--font-ui); font-size: 0.75em; text-transform: uppercase;
+  letter-spacing: 0.07em; color: var(--teal); margin: 22px 0 12px;
+  padding-bottom: 8px; border-bottom: 1px solid var(--border-soft);
+}
+.nx-modal-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+/* ── Alerta critica (alergias) ── */
+.nx-alerta {
+  background: var(--coral-dim); border: 1px solid var(--coral);
+  color: var(--coral); border-radius: var(--radius-sm);
+  padding: 10px 12px; font-size: 0.82em; margin-top: 12px;
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.nx-alerta svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
