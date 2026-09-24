@@ -112,8 +112,17 @@ def status():
         convs = arkani.mem.memoria.get('conversaciones', [])[-5:]
         ultimas = [{'pregunta': c.get('pregunta','')[:40],
                     'fecha': c.get('fecha','')} for c in reversed(convs)]
+    try:
+        from arkani_habilidades import contar_habilidades
+        n_hab = contar_habilidades()
+    except Exception:
+        n_hab = 0
+    # v6 Fase 2: EVOL = habilidades aprobadas (evolucion real, con aduana)
+    info = dict(info)
+    info['evoluciones'] = n_hab
     return jsonify({'cpu': cpu, 'ram': ram, 'arkani_ok': ARKANI_OK,
                     'ultimas_conversaciones': ultimas, **info,
+                    'habilidades': n_hab,
                     'timestamp': datetime.datetime.now().strftime('%H:%M:%S')})
 
 @app.route('/hipocampo')
@@ -1133,6 +1142,140 @@ def mail_enviar():
         return jsonify({"ok": False, "error": "Envío SMTP en desarrollo — integración próxima versión"})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)})
+
+
+# ═══════════════════════════════════════════════════════════
+# FASE 2/3 — TALLER, HABILIDADES Y MODULOS
+# ═══════════════════════════════════════════════════════════
+import threading as _threading
+_taller_lock = _threading.Lock()
+
+@app.route('/habilidades')
+def habilidades_lista():
+    try:
+        from arkani_habilidades import cargar_habilidades, HERRAMIENTAS
+        regs = cargar_habilidades()
+        return jsonify({
+            "herramientas": list(HERRAMIENTAS.keys()),
+            "habilidades": [{"nombre": n, "archivo": r["archivo"],
+                             "descripcion": r["esquema"]["function"]["description"],
+                             "parametros": list(r["esquema"]["function"]["parameters"]["properties"])}
+                            for n, r in regs.items()]})
+    except Exception as e:
+        return jsonify({"herramientas": [], "habilidades": [], "error": str(e)})
+
+@app.route('/taller/propuestas')
+def taller_propuestas():
+    try:
+        from arkani_taller import listar
+        return jsonify({"propuestas": [
+            {"carpeta": n, "nombre": i.get("nombre"), "pedido": i.get("pedido"),
+             "ok": i.get("ok"), "aprobada": i.get("aprobada", False),
+             "intentos": i.get("intentos"),
+             "pruebas_modificadas": i.get("pruebas_modificadas_durante_correccion", False),
+             "fecha": i.get("fecha")} for n, i in listar()[:30]]})
+    except Exception as e:
+        return jsonify({"propuestas": [], "error": str(e)})
+
+@app.route('/taller/propuesta/<carpeta>')
+def taller_propuesta(carpeta):
+    try:
+        from arkani_taller import PROPUESTAS_DIR
+        if '/' in carpeta or '..' in carpeta:
+            return jsonify({"error": "nombre invalido"}), 400
+        c = PROPUESTAS_DIR / carpeta
+        return jsonify({"carpeta": carpeta,
+                        "modulo": (c / "modulo.py").read_text(encoding="utf-8"),
+                        "pruebas": (c / "test_modulo.py").read_text(encoding="utf-8"),
+                        "informe": json.loads((c / "informe.json").read_text(encoding="utf-8"))})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 404
+
+@app.route('/taller/aprobar', methods=['POST'])
+def taller_aprobar():
+    carpeta = (request.json or {}).get('carpeta', '')
+    if not carpeta or '/' in carpeta or '..' in carpeta:
+        return jsonify({"ok": False, "mensaje": "carpeta invalida"})
+    try:
+        from arkani_taller import aprobar
+        msg = aprobar(carpeta)
+        return jsonify({"ok": msg.startswith("✅"), "mensaje": msg})
+    except Exception as e:
+        return jsonify({"ok": False, "mensaje": str(e)})
+
+@socketio.on('taller_iniciar')
+def on_taller_iniciar(data):
+    sid = request.sid
+    pedido = (data or {}).get('pedido', '').strip()
+    if len(pedido) < 10:
+        emit('taller_evento', {'evento': 'error', 'mensaje': 'Describe el pedido con mas detalle.'})
+        return
+
+    def correr():
+        if not _taller_lock.acquire(blocking=False):
+            socketio.emit('taller_evento', {'evento': 'error',
+                          'mensaje': 'El taller ya esta trabajando en otro pedido. Espera a que termine.'},
+                          room=sid, namespace='/')
+            return
+        try:
+            from arkani_taller import taller
+            def aviso(evento, datos):
+                socketio.emit('taller_evento', {'evento': evento, **datos}, room=sid, namespace='/')
+            r = taller(pedido, aviso=aviso)
+            socketio.emit('taller_fin', {
+                'ok': r.get('ok', False), 'error': r.get('error'),
+                'carpeta': os.path.basename(r['carpeta']) if r.get('carpeta') else None,
+                'intentos': len(r.get('historial', [])),
+                'pruebas_modificadas': any(h.get('pruebas_cambiaron') for h in r.get('historial', []))
+            }, room=sid, namespace='/')
+        except Exception as e:
+            socketio.emit('taller_evento', {'evento': 'error', 'mensaje': str(e)}, room=sid, namespace='/')
+        finally:
+            _taller_lock.release()
+
+    socketio.start_background_task(correr)
+
+MODULOS_PATH = os.path.join(BASE_DIR, "modulos.json")
+MODULOS_DEFAULT = {
+    "rad":    {"nombre": "NEXUS-RAD",    "puerto": 8090, "salud": "/pacientes/", "ruta": "/",
+               "descripcion": "Expediente + visor DICOM. Arkani: reportes, mediciones, worklist."},
+    "world":  {"nombre": "NEXUS-WORLD",  "puerto": None, "salud": "/", "ruta": "/",
+               "descripcion": "Plataforma multiusuario con avatares (primos)."},
+    "sam":    {"nombre": "SAM",          "puerto": None, "salud": "/", "ruta": "/",
+               "descripcion": "Creador de aplicaciones y juegos. Usa el Taller de Arkani."},
+    "office": {"nombre": "NEXUS-OFFICE", "puerto": None, "salud": "/", "ruta": "/",
+               "descripcion": "Documentos Word/Excel/PowerPoint."},
+    "car":    {"nombre": "NEXUS-CAR",    "puerto": None, "salud": "/", "ruta": "/",
+               "descripcion": "Asistente vehicular por voz (estilo CarPlay)."},
+    "pack":   {"nombre": "NEXUS-PACK",   "puerto": None, "salud": "/", "ruta": "/",
+               "descripcion": "Compresor .nxf (integrado en esta pagina)."},
+}
+
+def _cargar_modulos():
+    if not os.path.exists(MODULOS_PATH):
+        with open(MODULOS_PATH, 'w') as f:
+            json.dump(MODULOS_DEFAULT, f, indent=2, ensure_ascii=False)
+    try:
+        with open(MODULOS_PATH) as f:
+            return json.load(f)
+    except Exception:
+        return MODULOS_DEFAULT
+
+@app.route('/modulos/estado')
+def modulos_estado():
+    import requests as _rq
+    salida = []
+    for clave, m in _cargar_modulos().items():
+        conectado = False
+        if m.get("puerto"):
+            try:
+                r = _rq.get(f"http://127.0.0.1:{m['puerto']}{m.get('salud', '/')}", timeout=2)
+                conectado = r.status_code < 500
+            except Exception:
+                conectado = False
+        salida.append({"clave": clave, **m, "conectado": conectado})
+    return jsonify({"modulos": salida})
+
 
 if __name__ == '__main__':
     print("\n" + "=" * 50)

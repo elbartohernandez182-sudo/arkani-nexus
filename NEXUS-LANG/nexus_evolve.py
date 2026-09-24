@@ -145,6 +145,17 @@ class ReparadorAutomatico:
 
     @staticmethod
     def _fix_modulo_no_encontrado(mensaje: str) -> tuple[bool, str]:
+        # v6: instalacion automatica DESACTIVADA por seguridad. Un nombre sacado
+        # de un mensaje de error podria instalar un paquete equivocado o
+        # malicioso (typosquatting). Se informa y el Constructor decide.
+        import re
+        m = re.search(r"No module named '([^']+)'", mensaje)
+        modulo = m.group(1).split('.')[0] if m else "?"
+        return False, (f"Falta el modulo '{modulo}'. Instalacion automatica desactivada "
+                       f"por seguridad: revisa el nombre e instala a mano con pip install {modulo}")
+
+    @staticmethod
+    def _fix_modulo_no_encontrado_ANTIGUO(mensaje: str) -> tuple[bool, str]:
         import re
         match = re.search(r"No module named '([^']+)'", mensaje)
         if match:

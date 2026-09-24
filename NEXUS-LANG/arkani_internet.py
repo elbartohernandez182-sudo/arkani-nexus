@@ -36,10 +36,16 @@ from pathlib import Path
 from datetime import datetime
 
 # ── Rutas ─────────────────────────────────────────────────────────────────────
-NEXUS_DIR        = Path.home() / "NEXUS"
+def _detectar_nexus() -> Path:
+    for c in (Path(os.environ.get("ARKANI_DIR", "/opt/arkani/NEXUS")), Path.home() / "NEXUS"):
+        if c.exists():
+            return c
+    return Path.home() / "NEXUS"
+
+NEXUS_DIR        = _detectar_nexus()
 NEXUS_LANG       = NEXUS_DIR / "NEXUS-LANG"
-MEMORIA_PERM     = NEXUS_DIR / "memoria_permanente"
-DIGESTOR_PATH    = NEXUS_LANG / "fractal_motor" / "digestion_fractal.py"
+MEMORIA_PERM     = NEXUS_DIR / "memoria_permanente"   # el ciclo nocturno la digiere
+DIGESTOR_PATH    = NEXUS_LANG / "digestion_fractal.py"  # v6: digestion v3 con memoria
 OLLAMA_URL       = "http://localhost:11434/api/generate"
 MODELO           = "arkani:latest"
 
@@ -345,8 +351,7 @@ def aprender_tema(tema: str, max_fuentes: int = 4,
                 result = subprocess.run(
                     [sys.executable, str(DIGESTOR_PATH),
                      "--libro", t["ruta"],
-                     "--hasta", "8",          # max 8 fragmentos
-                     "--silencioso"],
+                     "--hasta", "8"],         # max 8 fragmentos
                     capture_output=True, text=True,
                     timeout=300
                 )
@@ -405,78 +410,33 @@ def aprender_url(url: str, tema: str = "") -> dict:
 
 def crear_programa(descripcion: str) -> dict:
     """
-    Genera un programa completo usando arkani:latest.
-    El resultado se guarda en autogen/ y se ejecuta en sandbox.
+    v6 Fase 2: 'crea: ...' ahora pasa por el TALLER (codigo + pruebas en Docker
+    aislado + correccion automatica). Antes guardaba en autogen/ codigo que
+    nadie habia probado. El resultado queda como PROPUESTA: se aprueba en
+    EDITOR -> Taller (o con arkani_taller.py --aprobar).
     """
-    AUTOGEN_DIR = NEXUS_LANG / "autogen"
-    AUTOGEN_DIR.mkdir(parents=True, exist_ok=True)
-
-    print(f"\n[SPAWN] Creando: {descripcion}")
-
-    prompt = f"""[SISTEMA ARKANI — MODO CREACION]
-Eres ARKANI, arquitecto de software del Protocolo Wardenclyffe.
-Crea un programa Python COMPLETO y FUNCIONAL para:
-
-"{descripcion}"
-
-REGLAS:
-1. El codigo debe ser Python puro, ejecutable directamente
-2. Comentarios en espanol
-3. Sin dependencias externas raras (usa stdlib o pygame si es juego)
-4. El programa debe ser autocontenido
-5. Maximo 150 lineas
-6. Al final incluye if __name__ == '__main__':
-
-Devuelve SOLO el codigo Python, sin explicaciones ni markdown:
-"""
-
     try:
-        payload = {
-            "model":   MODELO,
-            "prompt":  prompt,
-            "stream":  False,
-            "options": {"temperature": 0.3, "num_predict": 800}
-        }
-        req = urllib.request.Request(
-            OLLAMA_URL,
-            data=json.dumps(payload).encode('utf-8'),
-            headers={'Content-Type': 'application/json'}
-        )
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            respuesta = json.loads(resp.read().decode('utf-8'))
-            codigo = respuesta.get("response", "").strip()
-
-        # Limpiar markdown si viene
-        if "```python" in codigo:
-            codigo = codigo.split("```python")[1].split("```")[0].strip()
-        elif "```" in codigo:
-            codigo = codigo.split("```")[1].split("```")[0].strip()
-
-        # Guardar
-        nombre = re.sub(r'[^a-z0-9_]', '_',
-                       descripcion.lower().replace(' ', '_'))[:40]
-        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        ruta = AUTOGEN_DIR / f"crea_{timestamp}_{nombre}.py"
-
-        with open(ruta, 'w') as f:
-            f.write(f"# ARKANI CREA: {descripcion}\n"
-                   f"# Generado: {datetime.now().isoformat()}\n\n"
-                   f"{codigo}")
-
-        print(f"✅ Programa creado: {ruta.name}")
-        print(f"   Lineas: {len(codigo.splitlines())}")
-
-        return {
-            "ok":      True,
-            "ruta":    str(ruta),
-            "nombre":  ruta.name,
-            "codigo":  codigo[:500],
-            "lineas":  len(codigo.splitlines()),
-            "mensaje": f"Programa creado: {ruta.name}\nPara ejecutar: python3 {ruta}"
-        }
-
+        sys.path.insert(0, str(NEXUS_LANG))
+        from arkani_taller import taller
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": f"Taller no disponible: {e}"}
+    r = taller(descripcion)
+    if r.get("error"):
+        return {"ok": False, "error": r["error"]}
+    if not r.get("ok"):
+        return {"ok": False, "error": f"El taller no logro pasar las pruebas "
+                                      f"({len(r.get('historial', []))} intentos). "
+                                      f"Revisa EDITOR -> Taller."}
+    carpeta = Path(r["carpeta"])
+    codigo = r["propuesta"]["modulo"]
+    return {
+        "ok": True,
+        "nombre": carpeta.name + "  (PROPUESTA: apruebala en EDITOR -> Taller)",
+        "ruta": str(carpeta / "modulo.py"),
+        "lineas": len(codigo.splitlines()),
+        "codigo": codigo[:500],
+        "mensaje": f"Propuesta lista: {carpeta.name}. Revisala y apruebala en EDITOR -> Taller.",
+    }
 
 
 # ══════════════════════════════════════════════

@@ -712,13 +712,19 @@ def llamar_ollama(prompt: str, temp: float = 0.7,
             "model": MODELO,
             "prompt": prompt,
             "stream": False, "keep_alive": -1,
+            "think": False,   # v6: qwen3 sin modo "pensar" (respuesta directa)
             "options": {"temperature": temp, "num_predict": max_tokens}
         }
         if stop:
             payload["options"]["stop"] = stop
         r = requests.post(OLLAMA_URL, json=payload, timeout=600)
+        if r.status_code == 400 and "think" in r.text.lower():
+            # Ollama viejo o modelo sin soporte de 'think' (ej. respaldo qwen2.5)
+            payload.pop("think", None)
+            r = requests.post(OLLAMA_URL, json=payload, timeout=600)
         if r.status_code == 200:
             texto = r.json().get("response", "").strip()
+            texto = re.sub(r'<think>.*?</think>', '', texto, flags=re.S).strip()  # v6
             return re.sub(r'\x1b\[[0-9;]*[A-Za-z]', '', texto)
         return f"Error Ollama: {r.status_code}"
     except requests.exceptions.Timeout:
@@ -1027,16 +1033,26 @@ class ArkaniEngine:
         fuente, ctx_ext = self.rag.buscar(pregunta)
 
         ctx_rag = ""
-        if modo == "RAG" and self.ctx_propio:
+        leyo_archivo = (fuente == "archivo local" and bool(ctx_ext))
+        if leyo_archivo:
+            # v6.1: si encontro el archivo que el usuario nombro, ESE contenido
+            # manda. Antes se descartaba y se usaban 800 chars genericos de
+            # "TU CODIGO", por eso inventaba para que servia el archivo.
+            ctx_rag = (f"\nINFO (contenido REAL del archivo, leido del disco; "
+                       f"responde solo con base en esto):\n{ctx_ext}\n")
+        elif modo == "RAG" and self.ctx_propio:
             ctx_rag = f"\nTU CODIGO:\n{self.ctx_propio[:800]}\n"
         elif ctx_ext:
             ctx_rag = f"\nINFO ({fuente}):\n{ctx_ext}\n"
 
         mem_corto = self.mem.memoria_corto_plazo(n=3)
-        mem_largo = self.mem.memoria_largo_plazo(pregunta, n_resultados=2)
+        # v6.1: con el archivo real en mano no se mezclan respuestas viejas
+        # (podian traer una descripcion inventada de ese mismo archivo)
+        mem_largo = "" if leyo_archivo else \
+            self.mem.memoria_largo_plazo(pregunta, n_resultados=2)
         bloque_memoria = ""
         if mem_largo:
-            bloque_memoria += f"\nRECUERDOS RELEVANTES:\n{mem_largo}\n"
+            bloque_memoria += (f"\nRECUERDOS (respuestas tuyas anteriores, pueden contener errores; no las copies como hechos):\n{mem_largo}\n")
         if mem_corto:
             bloque_memoria += f"\nCONVERSACION RECIENTE:\n{mem_corto}\n"
 
@@ -1044,8 +1060,11 @@ class ArkaniEngine:
             "<|im_start|>system\n"
             "Eres Arkani, IA autonoma con memoria evolutiva. Xalapa, Mexico.\n"
             "Constructor: Medico Radiologo.\n"
-            "REGLAS: 1)Siempre en espanol. 2)Max 4 oraciones. "
-            "3)Usa INFO si hay. 4)No repitas instrucciones.\n"
+            "REGLAS: 1)Siempre en espanol. 2)Respuestas claras y completas, sin relleno. "
+            "3)Usa INFO si hay. 4)No repitas instrucciones. "
+            "5)Si preguntan por archivos, codigo o estado del sistema y NO hay INFO "
+            "con ese contenido, di que aun no lo has leido y sugiere 'lee el archivo X' "
+            "o 'lista los archivos'. Nunca inventes nombres de archivos ni datos.\n"
             f"{bloque_memoria}"
             f"{ctx_rag}"
             "<|im_end|>\n"
@@ -1056,7 +1075,7 @@ class ArkaniEngine:
         )
 
         respuesta = llamar_ollama(
-            prompt, temp=0.7, max_tokens=200,
+            prompt, temp=0.7, max_tokens=900,
             stop=["<|im_start|>", "<|im_end|>", "Constructor:"]
         )
 
@@ -1065,7 +1084,8 @@ class ArkaniEngine:
                 respuesta = ""
 
         palabras_malas = ["lo siento","no tengo acceso","listando","autogen_dir",
-                          "os.listdir","este codigo","alibaba","conexion segura"]
+                          "os.listdir","este codigo","alibaba","conexion segura",
+                          "no he leido","no lo he leido","no he leído","no lo he leído"]  # v6: no memorizar "no se"
         if respuesta and not any(p in respuesta.lower() for p in palabras_malas):
             self.mem.aprender(pregunta, respuesta)
 

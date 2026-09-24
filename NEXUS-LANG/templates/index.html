@@ -458,7 +458,33 @@ document.addEventListener('DOMContentLoaded', () => {
             0%, 100% { box-shadow: 0 0 40px #00ffff22; }
             50% { box-shadow: 0 0 80px #00ffff55, 0 0 120px #00ffff22; }
         }
-    </style>
+    
+        /* ═══ FASE 3: TALLER EN EL EDITOR + CONEXION DE MODULOS ═══ */
+        .taller-barra { display:flex; gap:8px; padding:8px 12px; background:#0b0f16; border-bottom:1px solid #ff880033; }
+        .taller-input { flex:1; background:#050508; color:#ffcc88; border:1px solid #ff880055; border-radius:4px;
+                        padding:7px 10px; font-family:'Courier New',monospace; font-size:0.85em; }
+        .taller-input:focus { outline:none; border-color:#ff8800; }
+        .taller-panel { display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:8px; padding:8px 12px;
+                        background:#080b10; border-top:1px solid #00ffff22; height:34%; min-height:170px; }
+        .taller-col { display:flex; flex-direction:column; min-height:0; border:1px solid #ffffff11; border-radius:6px; background:#050508; }
+        .taller-titulo { font-size:0.72em; letter-spacing:1px; color:#00ffffaa; padding:6px 8px; border-bottom:1px solid #ffffff11;
+                         display:flex; justify-content:space-between; align-items:center; }
+        .taller-titulo button { background:none; border:none; color:#00ffff; cursor:pointer; }
+        .taller-log { flex:1; overflow-y:auto; padding:6px 8px; font-family:'Courier New',monospace; font-size:0.74em;
+                      color:#b0ffd0; white-space:pre-wrap; }
+        .taller-lista { flex:1; overflow-y:auto; padding:6px; font-size:0.76em; }
+        .taller-item { border:1px solid #ffffff14; border-radius:5px; padding:6px; margin-bottom:6px; color:#ccc; }
+        .taller-item .ti-nombre { color:#00ffff; font-weight:bold; }
+        .taller-item .ti-pedido { color:#888; font-size:0.9em; margin:3px 0; }
+        .taller-item .ti-acciones { display:flex; gap:4px; flex-wrap:wrap; margin-top:4px; }
+        .taller-item button { font-size:0.85em; padding:2px 7px; border-radius:3px; cursor:pointer; background:#0d1117; }
+        .ti-ok { color:#00ff88; } .ti-fallo { color:#ff5555; } .ti-aprob { color:#ffcc00; }
+        .mod-conexion { display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:6px;
+                        background:#0d1117; border:1px solid #ffffff14; font-size:0.8em; color:#aaa; flex-shrink:0; flex-wrap:wrap; }
+        .mod-conexion .punto { width:9px; height:9px; border-radius:50%; display:inline-block; }
+        .mod-conexion button { font-size:0.9em; padding:3px 10px; border-radius:4px; cursor:pointer; background:#0d1117;
+                               border:1px solid #00ffff55; color:#00ffff; }
+</style>
 </head>
 <body>
 
@@ -472,10 +498,10 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="fs-hint">Presiona F11 o clic para cerrar</div>
 </div>
 <div class="header">
-    <h1><span class="status-dot" id="statusDot"></span>ARKANI NEXUS v4.0</h1>
+    <h1><span class="status-dot" id="statusDot"></span>ARKANI NEXUS v6.0</h1>
     <div class="header-stats">
         <div class="stat-item"><span class="stat-val" id="statConv">0</span><span>CONV</span></div>
-        <div class="stat-item"><span class="stat-val" id="statEvol">0</span><span>EVOL</span></div>
+        <div class="stat-item"><span class="stat-val" id="statEvol">0</span><span>HABILIDADES</span></div>
         <div class="stat-item"><span class="stat-val" id="statHipo">0</span><span>HIPOCAMPO</span></div>
         <div class="stat-item"><span class="stat-val" id="statRam">0%</span><span>RAM</span></div>
         <div class="stat-item"><span class="stat-val" id="statCpu">0%</span><span>CPU</span></div>
@@ -554,13 +580,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 </select>
                 <button class="btn btn-cyan btn-sm" onclick="nuevoArchivo()">+ NUEVO</button>
             </div>
-            <textarea class="code-editor" id="codeEditor" placeholder="# Escribe o genera código aquí..." spellcheck="false"></textarea>
+            <div class="taller-barra">
+                <input class="taller-input" id="tallerPedido"
+                       placeholder="🛠️ Pídele a Arkani que programe algo… ej: función que calcule el índice cardiotorácico con diámetros en mm"
+                       onkeydown="if(event.key==='Enter')tallerIniciar()">
+                <button class="btn btn-orange btn-sm" id="btnTaller" onclick="tallerIniciar()">🛠️ AUTOPROGRAMAR</button>
+            </div>
+            <textarea class="code-editor" id="codeEditor" placeholder="# Escribe código aquí, o usa AUTOPROGRAMAR arriba…" spellcheck="false"></textarea>
             <div class="editor-footer">
                 <input class="nombre-input" id="nombreArchivo" placeholder="nombre_funcion" />
                 <button class="btn btn-green btn-sm" onclick="guardarCodigo()">💾 GUARDAR</button>
                 <button class="btn btn-cyan btn-sm" onclick="probarCodigo()">▶ PROBAR</button>
                 <button class="btn btn-orange btn-sm" onclick="pedirCodigo()">🤖 GENERAR</button>
                 <span class="editor-status" id="editorStatus">Listo</span>
+            </div>
+            <div class="taller-panel">
+                <div class="taller-col">
+                    <div class="taller-titulo">📟 BITÁCORA DEL TALLER</div>
+                    <div class="taller-log" id="tallerLog">El Taller escribe código + pruebas, las corre en Docker aislado y corrige hasta 4 veces.
+Tú apruebas lo que queda como habilidad.</div>
+                </div>
+                <div class="taller-col">
+                    <div class="taller-titulo">📋 PROPUESTAS <button onclick="tallerCargarPropuestas()" title="Actualizar">↻</button></div>
+                    <div class="taller-lista" id="tallerPropuestas"></div>
+                </div>
+                <div class="taller-col">
+                    <div class="taller-titulo">🧠 HABILIDADES APROBADAS <button onclick="tallerCargarHabilidades()" title="Actualizar">↻</button></div>
+                    <div class="taller-lista" id="tallerHabilidades"></div>
+                </div>
             </div>
         </div>
 
@@ -808,9 +855,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     <span class="mod-icon">🩻</span>
                     <div>
                         <div class="mod-title" style="color:#ff4444">NEXUS-RAD</div>
-                        <div class="mod-sub">Radiología Diagnóstica · DICOM → Fractal · LLaVA (GPU)</div>
+                        <div class="mod-sub">Radiología Diagnóstica · Visor DICOM · Reportes con Arkani · MedGemma 1.5 (próximamente)</div>
                     </div>
-                    <div style="margin-left:auto;font-size:0.75em;color:#ff444466">v1.0 — CPU mode</div>
+                    <div style="margin-left:auto;font-size:0.75em;color:#ff444466">GPU RX 9060 XT</div>
                 </div>
                 <div class="mod-cards">
                     <!-- Subir DICOM -->
@@ -849,10 +896,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     <!-- Reporte IA -->
                     <div class="mod-card" style="border-color:#ff444422">
                         <div class="mod-card-title" style="color:#ff4444">📋 REPORTE IA</div>
-                        <div class="mod-result" id="radReporte">El análisis automático con LLaVA estará disponible cuando llegue el servidor GPU (Radeon RX 9060 XT 16GB).
+                        <div class="mod-result" id="radReporte">Arkani redacta reportes a partir de TUS hallazgos (dictados o escritos) y hace las mediciones con sus habilidades aprobadas.
 
-Por ahora puedes enviar la imagen al chat con:
-aprende internet: radiopaedia [hallazgo]</div>
+Pruébalo en el chat, por ejemplo:
+"volumen de una lesión de 23 x 18 x 15 mm"
+
+La segunda lectura con MedGemma 1.5 llegará después, siempre marcada como sugerencia que requiere verificación.</div>
                     </div>
                     <!-- PACS Info -->
                     <div class="mod-card" style="border-color:#ff444422">
@@ -867,8 +916,8 @@ aprende internet: radiopaedia [hallazgo]</div>
                     </div>
                 </div>
                 <div class="mod-coming">
-                    🔬 pydicom · matplotlib · LLaVA — Integración completa con servidor GPU<br>
-                    <small>pip install pydicom matplotlib — pendiente instalación</small>
+                    🔬 Visor completo en NEXUS-RAD (puerto 8090) · Arkani como asistente radiológico<br>
+                    <small>El diagnóstico y la firma son siempre del médico</small>
                 </div>
             </div>
         </div>
@@ -1187,7 +1236,7 @@ Ejemplo: Mi nombre es Juan, soy ingeniero en Monterrey"></textarea>
 <div class="statusbar">
     <span><span class="val" id="sbEstado">ONLINE</span></span>
     <span>HIPOCAMPO <span class="val" id="sbHipo">—</span></span>
-    <span>EVOL <span class="val" id="sbEvol">0/10</span></span>
+    <span>HAB <span class="val" id="sbEvol">0</span></span>
     <span>AUTOGEN <span class="val" id="sbAutogen">—</span></span>
     <span>M2M <span class="val" id="sbM2m">0</span> nodos</span>
     <span>VOZ <span class="val" id="sbVoz">OFF</span></span>
@@ -1270,7 +1319,7 @@ function switchM2mSub(sub) {
 }
 
 // ── SOCKET ───────────────────────────────────
-socket.on('connect', () => addMsg('system','🔗 Arkani Nexus v4.0 Conectado'));
+socket.on('connect', () => addMsg('system','🔗 Arkani Nexus v6.0 Conectado'));
 socket.on('status', d => addMsg('system', d.msg));
 socket.on('typing', d => document.getElementById('typingInd').style.display = d.status?'block':'none');
 socket.on('respuesta', d => {
@@ -1596,7 +1645,7 @@ async function actualizarStats(){
     try{const r=await fetch('/status');const d=await r.json();
     document.getElementById('statConv').textContent=d.conversaciones||0;document.getElementById('statEvol').textContent=d.evoluciones||0;
     document.getElementById('statRam').textContent=Math.round(d.ram||0)+'%';document.getElementById('statCpu').textContent=Math.round(d.cpu||0)+'%';
-    document.getElementById('sbEvol').textContent=(d.evol_sesion||0)+'/'+(d.evol_max_sesion||10);
+    document.getElementById('sbEvol').textContent=(d.habilidades||0);
     document.getElementById('statusDot').style.background=d.arkani_ok?'#00ff88':'#ff4444';
     document.getElementById('sbEstado').textContent=d.arkani_ok?'ONLINE':'ERROR';}catch(e){}
 }
@@ -2156,6 +2205,141 @@ document.addEventListener('DOMContentLoaded', () => {
         if (el) el.value = nombre;
     }
 });
+
+</script>
+
+<script>
+// ═══ FASE 3: TALLER EN EL EDITOR ═══════════════════════════════
+function tEsc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function tLog(t){const el=document.getElementById('tallerLog');if(!el)return;el.textContent+='\n'+t;el.scrollTop=el.scrollHeight;}
+let tallerOcupado=false;
+
+function tallerIniciar(){
+    const inp=document.getElementById('tallerPedido');const pedido=(inp.value||'').trim();
+    if(pedido.length<10){tLog('⚠ Describe el pedido con más detalle.');inp.focus();return;}
+    if(tallerOcupado){tLog('⏳ El taller sigue trabajando en el pedido anterior.');return;}
+    tallerOcupado=true;const b=document.getElementById('btnTaller');b.disabled=true;b.textContent='⏳ TRABAJANDO...';
+    document.getElementById('tallerLog').textContent='━━ PEDIDO: '+pedido;
+    document.getElementById('editorStatus').textContent='🛠️ Taller trabajando...';
+    socket.emit('taller_iniciar',{pedido});
+}
+socket.on('taller_evento', d=>{
+    if(d.evento==='generando') tLog('\n['+d.intento+'] ✍️ qwen3 escribiendo módulo + pruebas'+(d.pensando?' (razonando, tarda más)':'')+'...');
+    else if(d.evento==='probando') tLog('    🧪 probando "'+d.nombre+'" en Docker aislado...');
+    else if(d.evento==='resultado') tLog('    '+(d.ok?'✅ ':'❌ ')+(d.resumen||''));
+    else if(d.evento==='error'){tLog('❌ '+(d.mensaje||'error'));tallerLiberar();}
+});
+socket.on('taller_fin', d=>{
+    tallerLiberar();
+    if(d.error){tLog('\n❌ '+d.error);return;}
+    if(d.ok){
+        tLog('\n✅ PROPUESTA LISTA en '+d.intentos+' intento(s): '+d.carpeta+(d.pruebas_modificadas?'\n⚠ Las pruebas se modificaron durante la corrección: revísalas con cuidado.':'')+'\nRevisa código y pruebas, y apruébala en PROPUESTAS.');
+        document.getElementById('editorStatus').textContent='✅ Propuesta lista — revisa y aprueba';
+        if(d.carpeta) tallerVer(d.carpeta);
+    } else {
+        tLog('\n❌ No pasó las pruebas en '+d.intentos+' intentos. Revisa el último intento o reformula el pedido.');
+        document.getElementById('editorStatus').textContent='❌ El taller no lo logró';
+    }
+    tallerCargarPropuestas();
+});
+function tallerLiberar(){tallerOcupado=false;const b=document.getElementById('btnTaller');if(b){b.disabled=false;b.textContent='🛠️ AUTOPROGRAMAR';}}
+
+async function tallerCargarPropuestas(){
+    const cont=document.getElementById('tallerPropuestas');if(!cont)return;
+    try{const r=await fetch('/taller/propuestas');const d=await r.json();const ps=d.propuestas||[];
+        if(!ps.length){cont.innerHTML='<div style="color:#666">Sin propuestas todavía.</div>';return;}
+        cont.innerHTML=ps.map(p=>{
+            const est=p.aprobada?'<span class="ti-aprob">★ APROBADA</span>':(p.ok?'<span class="ti-ok">✔ pasó pruebas</span>':'<span class="ti-fallo">✖ falló</span>');
+            const aviso=p.pruebas_modificadas?' <span class="ti-fallo" title="Las pruebas cambiaron durante la corrección">⚠ pruebas</span>':'';
+            const btnAprobar=(p.ok&&!p.aprobada)?'<button style="border:1px solid #00ff88;color:#00ff88" onclick="tallerAprobar(\''+tEsc(p.carpeta)+'\')">✔ Aprobar</button>':'';
+            return '<div class="taller-item"><div class="ti-nombre">'+tEsc(p.nombre)+'</div>'+
+                '<div class="ti-pedido">'+tEsc((p.pedido||'').slice(0,110))+'</div>'+est+' · '+(p.intentos||'?')+' int.'+aviso+
+                '<div class="ti-acciones"><button style="border:1px solid #00ffff;color:#00ffff" onclick="tallerVer(\''+tEsc(p.carpeta)+'\')">👁 Ver</button>'+btnAprobar+
+                '<button style="border:1px solid #ff8800;color:#ff8800" onclick="tallerCambio(\''+encodeURIComponent(p.pedido||'')+'\')">✏ Pedir cambio</button></div></div>';
+        }).join('');
+    }catch(e){cont.innerHTML='<div class="ti-fallo">No pude cargar propuestas</div>';}
+}
+async function tallerVer(carpeta){
+    try{const r=await fetch('/taller/propuesta/'+encodeURIComponent(carpeta));const d=await r.json();
+        if(d.error){tLog('❌ '+d.error);return;}
+        document.getElementById('codeEditor').value=d.modulo;
+        document.getElementById('nombreArchivo').value=(d.informe&&d.informe.nombre)||'';
+        document.getElementById('editorStatus').textContent='👁 Viendo propuesta: '+carpeta+' (código arriba, pruebas en la bitácora)';
+        const inf=d.informe||{};
+        document.getElementById('tallerLog').textContent='━━ PROPUESTA: '+carpeta+'\nPedido: '+(inf.pedido||'')+'\nEstado: '+(inf.estado||'')+' · intentos: '+(inf.intentos||'?')+' · '+(inf.segundos||'?')+'s'+
+            (inf.pruebas_modificadas_durante_correccion?'\n⚠ Las pruebas se modificaron durante la corrección':'')+
+            '\n\n━━ PRUEBAS (revisa que los valores esperados sean correctos) ━━\n'+d.pruebas;
+    }catch(e){tLog('❌ No pude abrir la propuesta');}
+}
+async function tallerAprobar(carpeta){
+    if(!confirm('¿Aprobar "'+carpeta+'" como habilidad de Arkani?\n\nSe guardará en habilidades/ con commit en git (reversible).'))return;
+    const r=await fetch('/taller/aprobar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({carpeta})});
+    const d=await r.json();tLog('\n'+d.mensaje);document.getElementById('editorStatus').textContent=d.mensaje;
+    tallerCargarPropuestas();tallerCargarHabilidades();
+}
+function tallerCambio(pedidoCodificado){
+    const inp=document.getElementById('tallerPedido');
+    inp.value=decodeURIComponent(pedidoCodificado)+'. CAMBIO: ';inp.focus();
+}
+async function tallerCargarHabilidades(){
+    const cont=document.getElementById('tallerHabilidades');if(!cont)return;
+    try{const r=await fetch('/habilidades');const d=await r.json();const hs=d.habilidades||[];
+        const herr=(d.herramientas||[]).map(h=>'<span style="color:#00ffff88">'+tEsc(h)+'</span>').join(' · ');
+        cont.innerHTML=(hs.length?hs.map(h=>'<div class="taller-item"><div class="ti-nombre">'+tEsc(h.nombre)+'('+tEsc((h.parametros||[]).join(', '))+')</div><div class="ti-pedido">'+tEsc(h.descripcion)+'</div></div>').join(''):'<div style="color:#666">Aún no hay habilidades aprobadas.</div>')+
+            '<div style="margin-top:8px;font-size:0.9em;color:#666">Herramientas de fábrica: '+herr+'</div>';
+    }catch(e){cont.innerHTML='<div class="ti-fallo">No pude cargar habilidades</div>';}
+}
+// El botón GENERAR ahora lleva al Taller (antes creaba fn_*.py sin probar)
+function pedirCodigo(){
+    const n=document.getElementById('nombreArchivo').value.trim();
+    const inp=document.getElementById('tallerPedido');
+    if(!inp.value.trim()) inp.value=n?('función '+n.replace(/_/g,' ')+' que '):'';
+    inp.focus();tLog('\n💡 Describe arriba qué debe hacer y pulsa AUTOPROGRAMAR.');
+}
+const _switchTabBase=switchTab;
+switchTab=function(tab){_switchTabBase(tab);if(tab==='editor'){tallerCargarPropuestas();tallerCargarHabilidades();}};
+
+// ═══ CONEXIÓN DE MÓDULOS (RAD, WORLD, SAM, OFFICE, CAR, PACK) ═══
+const PANEL_MODULO={rad:'panelRad',world:'panelWorld',sam:'panelSam',office:'panelOffice',car:'panelCar',pack:'panelPack'};
+async function modulosCargar(){
+    try{const r=await fetch('/modulos/estado');const d=await r.json();
+        (d.modulos||[]).forEach(m=>{
+            const panel=document.getElementById(PANEL_MODULO[m.clave]);if(!panel)return;
+            const layout=panel.querySelector('.mod-layout')||panel;
+            let barra=document.getElementById('conn_'+m.clave);
+            if(!barra){barra=document.createElement('div');barra.id='conn_'+m.clave;barra.className='mod-conexion';
+                const strip=layout.querySelector('.mod-header-strip');
+                if(strip&&strip.nextSibling)layout.insertBefore(barra,strip.nextSibling);else layout.prepend(barra);}
+            const color=m.puerto?(m.conectado?'#00ff88':'#ff4444'):'#666';
+            const estado=m.puerto?(m.conectado?'Conectado':'Sin respuesta')+' · puerto '+m.puerto:'Sin conectar — agrega su puerto en NEXUS-LANG/modulos.json';
+            const abrir=m.puerto?'<button onclick="window.open(\'http://\'+location.hostname+\':'+m.puerto+tEsc(m.ruta||'/')+'\',\'_blank\')">↗ Abrir módulo</button>':'';
+            barra.innerHTML='<span class="punto" style="background:'+color+'"></span><b style="color:#ddd">'+tEsc(m.nombre)+'</b> · '+estado+
+                '<span style="color:#777">· '+tEsc(m.descripcion||'')+'</span><span style="margin-left:auto;display:flex;gap:6px">'+abrir+
+                '<button onclick="modulosPreguntar(\''+tEsc(m.nombre)+'\')">💬 Preguntar a Arkani</button></span>';
+        });
+    }catch(e){}
+}
+function modulosPreguntar(nombre){
+    switchTab('chat');const inp=document.getElementById('chatInput');inp.value='Sobre el módulo '+nombre+': ';inp.focus();
+}
+modulosCargar();setInterval(modulosCargar,60000);
+
+// ═══ Mensajes del chat: escapar HTML y dar formato basico (codigo, negritas) ═══
+function renderMd(texto){
+    const partes=String(texto==null?'':texto).split('```');
+    return partes.map((seg,i)=>{
+        if(i%2===1){const cod=seg.replace(/^[a-zA-Z0-9_+-]*\n/,'');
+            return '<pre style="background:#050508;border:1px solid #00ffff22;padding:8px;border-radius:5px;overflow-x:auto;white-space:pre;font-size:0.85em">'+tEsc(cod)+'</pre>';}
+        return tEsc(seg).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code style="color:#ffcc88">$1</code>')
+                        .replace(/(^|\s)_([^_\n]+)_(?=\s|$)/g,'$1<i>$2</i>').replace(/\n/g,'<br>');
+    }).join('');
+}
+function addMsg(tipo, texto, hora){
+    const box=document.getElementById('chatMessages');const div=document.createElement('div');
+    div.className='msg msg-'+tipo;const h=hora||new Date().toLocaleTimeString('es-MX');
+    div.innerHTML=renderMd(texto)+'<div class="msg-time">'+h+'</div>';
+    box.appendChild(div);box.scrollTop=box.scrollHeight;
+}
 
 </script>
 </body>

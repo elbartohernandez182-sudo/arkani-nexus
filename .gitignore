@@ -55,3 +55,11 @@ prueba_extraida/
 prueba.nxf
 prueba_motor.nxf
 NEXUS-RAD/visor_temp/
+NEXUS-LANG/modulos.json
+NEXUS-RAD/.arkani_token
+NEXUS-RAD/*.db
+almacen_fractal/
+memoria_fractal/
+office_generados/
+NEXUS-LANG/taller/propuestas/
+*.nxf3

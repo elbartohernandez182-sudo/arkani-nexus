@@ -1,15 +1,25 @@
 """
-ARKANI BRIDGE v1.2
-Conecta core + agent + brain + NEXUS-RAD
+ARKANI BRIDGE v2.0 (Fase 2)
+===========================
+Enrutador del chat. Cambios frente a v1.3:
+  - 'autoprograma:' / 'crea funcion' / 'evoluciona' -> TALLER (codigo + pruebas en
+    Docker + tu aprobacion). Ya no usa nexus_brain (escribia fn_*.py sin probar).
+  - Conversacion normal -> CEREBRO (qwen3 con herramientas: memoria fractal,
+    leer/listar archivos, NEXUS-RAD y habilidades aprobadas).
+  - Comandos clasicos del engine (vm:, crea:, aprende internet:, auditar:,
+    olvida:) siguen yendo al engine.
+  - 'paciente' ya NO dispara la lista de pacientes (preguntas medicas normales
+    como "paciente con nodulo..." caian ahi). Solo 'worklist' o 'lista de pacientes'.
+  - El agente con bash solo con el prefijo explicito 'agente:'.
+Si el cerebro falla, se usa el engine clasico: el chat nunca se queda mudo.
 """
+import os
+import sys
+from pathlib import Path
+
 import requests
 
-try:
-    from nexus_brain import NexusBrain
-    brain = NexusBrain()
-    BRAIN_DISPONIBLE = True
-except Exception:
-    BRAIN_DISPONIBLE = False
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     from nexus_evolve import NexusEvolve
@@ -20,161 +30,159 @@ except Exception:
 
 NEXUS_RAD_URL = "http://127.0.0.1:8090"
 
-KEYWORDS_AGENTE = [
-    'busca en internet', 'navega', 'descarga', 'ejecuta',
-    'crea un archivo', 'lista archivos', 'instala', 'agente'
-]
-
-KEYWORDS_BRAIN = [
-    'autoprograma', 'evoluciona', 'escribe codigo',
-    'crea funcion', 'genera modulo'
+KEYWORDS_TALLER = [
+    'autoprograma', 'evoluciona', 'escribe codigo', 'escribe código',
+    'crea funcion', 'crea función', 'genera modulo', 'genera módulo', 'programa:',
 ]
 KEYWORDS_EVOLVE = [
-    'autocuracion', 'autocuracion', 'repara errores',
-    'escanea errores', 'ciclo autocuracion', 'auto-curacion',
-    'ciclo autocuración', 'escaner', 'escanear archivos', 'escanea'
+    'autocuracion', 'autocuración', 'repara errores', 'escanea errores',
+    'ciclo autocuracion', 'ciclo autocuración', 'auto-curacion', 'escanear archivos',
 ]
-KEYWORDS_RAD = [
-    'expediente', 'paciente', 'estudio radiologico', 'estudios radiologicos',
-    'worklist', 'historial clinico', 'antecedentes del paciente',
-    'nexus-rad', 'nexus rad'
-]
-
+KEYWORDS_RAD = ['worklist', 'lista de pacientes', 'estudios pendientes']
 KEYWORDS_LISTAR = [
     'lista los archivos', 'lista tus archivos', 'lista archivos',
-    'muestra los archivos', 'muestra tus archivos', 'muestra el contenido',
-    'que archivos tienes', 'ver tus archivos', 'ver mis archivos',
+    'muestra los archivos', 'muestra tus archivos',
+    'que archivos tienes', 'qué archivos tienes', 'ver tus archivos', 'ver mis archivos',
+    'muestrame los archivos', 'muéstrame los archivos', 'muestrame tus archivos',
+    'muéstrame tus archivos', 'muestrame todos los archivos',
+    'muéstrame todos los archivos', 'archivos que usas', 'archivos que uses',
+    'que archivos usas', 'qué archivos usas',
 ]
+MODOS_ENGINE = {"VM", "AGENTE", "INTERNET", "CREAR", "AUDITAR", "OLVIDA", "EVOLUCION"}
+
 
 def decidir_modo(pregunta):
-    p = pregunta.lower()
-    # Atajo: pedidos claros de listar/ver archivos van directo a
-    # herramientas reales -- nunca deben generar codigo nuevo con BRAIN,
-    # sin importar si la frase tambien contiene la palabra "autoprograma".
+    p = pregunta.lower().strip()
+    if p.startswith("agente:"):
+        return "AGENTE"
     if any(k in p for k in KEYWORDS_LISTAR):
         return "LISTAR"
     if any(k in p for k in KEYWORDS_EVOLVE):
         return "EVOLVE"
-    if any(k in p for k in KEYWORDS_BRAIN):
-        return "BRAIN"
-    if any(k in p for k in KEYWORDS_AGENTE):
-        return "AGENTE"
+    if any(k in p for k in KEYWORDS_TALLER):
+        return "TALLER"
     if any(k in p for k in KEYWORDS_RAD):
         return "RAD"
     return "CORE"
 
+
 def _consultar_nexus_rad(pregunta):
-    """
-    Consulta basica de solo lectura a NEXUS-RAD. No interpreta lenguaje
-    natural todavia (ej. no distingue "el paciente Juan Perez" de otro
-    nombre) — eso queda para cuando el servidor GPU permita mejor NLU.
-    Por ahora: si menciona 'worklist' devuelve la lista de estudios
-    pendientes; si no, devuelve la lista general de pacientes.
-    """
     try:
-        p = pregunta.lower()
-        if 'worklist' in p or 'estudios pendientes' in p:
-            r = requests.get(f"{NEXUS_RAD_URL}/pacs/worklist/", timeout=5)
-            r.raise_for_status()
-            estudios = r.json()
-            if not estudios:
-                return "No hay estudios en el worklist de NEXUS-RAD."
-            lineas = [f"- {e['modalidad']} | {e['descripcion_estudio']} | estado: {e['estado']}"
-                      for e in estudios[:10]]
-            return "Worklist NEXUS-RAD:\n" + "\n".join(lineas)
-        else:
-            r = requests.get(f"{NEXUS_RAD_URL}/pacientes/", timeout=5)
-            r.raise_for_status()
-            pacientes = r.json()
-            if not pacientes:
-                return "No hay pacientes registrados todavia en NEXUS-RAD."
-            lineas = [f"- {p['numero_expediente']}: {p['nombre']}" for p in pacientes[:10]]
-            return "Pacientes en NEXUS-RAD:\n" + "\n".join(lineas)
-    except requests.exceptions.ConnectionError:
-        return ("No pude conectar con NEXUS-RAD (127.0.0.1:8090). "
-                "¿Esta corriendo? (uvicorn main:app --port 8090 en ~/NEXUS/NEXUS-RAD)")
+        from arkani_habilidades import consultar_nexus_rad
+        tipo = "worklist" if ("worklist" in pregunta.lower()
+                              or "pendientes" in pregunta.lower()) else "pacientes"
+        return consultar_nexus_rad(tipo)
     except Exception as e:
         return f"Error consultando NEXUS-RAD: {e}"
+
+
+def _taller(pregunta):
+    pedido = pregunta.split(':', 1)[1].strip() if ':' in pregunta else pregunta.strip()
+    if len(pedido) < 10:
+        return ("Describe que quieres que programe. Ejemplo:\n"
+                "autoprograma: funcion que calcule el indice cardiotoracico a partir "
+                "del diametro cardiaco y toracico en mm")
+    try:
+        from arkani_taller import taller
+    except Exception as e:
+        return f"El taller no esta disponible: {e}"
+    r = taller(pedido)
+    if r.get("error"):
+        return f"❌ Taller: {r['error']}"
+    nombre = Path(r["carpeta"]).name if r.get("carpeta") else "?"
+    n = len(r.get("historial", []))
+    if not r["ok"]:
+        return (f"❌ El taller no logro que las pruebas pasaran en {n} intentos.\n"
+                f"Ultimo intento guardado: taller/propuestas/{nombre}\n"
+                f"Revisalo en EDITOR → Taller, o reformula el pedido con mas detalle.")
+    aviso = ("\n⚠ Las pruebas se modificaron durante la correccion: revisalas con cuidado."
+             if any(h.get("pruebas_cambiaron") for h in r["historial"]) else "")
+    modulo = r["propuesta"]["modulo"]
+    return (f"🛠️ Propuesta lista en {n} intento(s): **{r['propuesta']['nombre']}**{aviso}\n\n"
+            f"```python\n{modulo[:1800]}\n```\n"
+            f"Revisa codigo y pruebas en EDITOR → Taller y apruebala ahi.\n"
+            f"(terminal: python3 arkani_taller.py --aprobar {nombre})")
+
+
+def _listar(pregunta):
+    from arkani_habilidades import listar_archivos
+    carpeta = "NEXUS-LANG"
+    for palabra in pregunta.lower().replace(",", " ").split():
+        cand = f"NEXUS-LANG/{palabra}"
+        from arkani_habilidades import NEXUS_DIR
+        if (NEXUS_DIR / cand).is_dir():
+            carpeta = cand
+            break
+    return listar_archivos(carpeta)
+
 
 def procesar(pregunta, engine=None):
     modo = decidir_modo(pregunta)
 
     if modo == "LISTAR":
         try:
-            import sys, os as _os
-            sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
-            from arkani_tools import listar_archivos
-            directorio = "~/NEXUS/NEXUS-LANG"
-            p = pregunta.lower()
-            for palabra in p.replace(",", " ").split():
-                candidato = f"~/NEXUS/NEXUS-LANG/{palabra}"
-                if _os.path.isdir(_os.path.expanduser(candidato)):
-                    directorio = candidato
-                    break
-            return f"Archivos en {directorio}:\n{listar_archivos(directorio)}"
+            return _listar(pregunta)
         except Exception as e:
             return f"Error listando archivos: {e}"
 
-    if modo == "BRAIN" and BRAIN_DISPONIBLE:
-        try:
-            partes = pregunta.split(':', 1)
-            if len(partes) > 1:
-                tarea = partes[1].strip().split('\n')[0].replace(' ','_')
-                logica = partes[1].strip() if '\n' in partes[1] else f"def {tarea}():\n    pass"
-            else:
-                tarea = pregunta.replace('autoprograma','').replace('evoluciona','').strip().replace(' ','_')
-                logica = f"def {tarea}():\n    pass"
-            resultado = brain.auto_evolve(tarea, logica)
-            return f"✅ Brain: {resultado}"
-        except Exception as e:
-            return f"Error brain: {e}"
+    if modo == "TALLER":
+        return _taller(pregunta)
 
-    elif modo == "EVOLVE" and EVOLVE_DISPONIBLE:
+    if modo == "EVOLVE" and EVOLVE_DISPONIBLE:
         try:
-            p = pregunta.lower()
-            if 'escanea' in p:
+            if 'escane' in pregunta.lower():
                 r = evolve.escanear_autogen()
-                return f"Escaneo: {len(r[chr(111)+chr(107)])} OK, {len(r[chr(101)+chr(114)+chr(114)+chr(111)+chr(114)+chr(101)+chr(115)])} errores"
-            else:
-                return evolve.ciclo_autocuracion()
+                return f"Escaneo de autogen/: {len(r['ok'])} OK, {len(r['errores'])} con errores"
+            return evolve.ciclo_autocuracion()
         except Exception as e:
             return f"Error evolve: {e}"
-    elif modo == "AGENTE":
+
+    if modo == "AGENTE":
         try:
             from arkani_agent import correr_agente
-            return correr_agente(pregunta)
+            return correr_agente(pregunta.split(':', 1)[1].strip())
         except Exception as e:
             return f"Error agente: {e}"
 
-    elif modo == "RAD":
+    if modo == "RAD":
         return _consultar_nexus_rad(pregunta)
 
-    else:
+    # CORE: comandos clasicos -> engine; conversacion -> cerebro con herramientas
+    if engine is not None:
         try:
-            if engine:
+            if engine._decidir_modo(pregunta) in MODOS_ENGINE:
                 return engine.chat(pregunta)
-            return "Engine no disponible"
-        except Exception as e:
-            return f"Error core: {e}"
+        except Exception:
+            pass
+    try:
+        from arkani_cerebro import responder
+        return responder(pregunta, engine=engine)
+    except Exception as e:
+        print(f"[BRIDGE] cerebro fallo ({e}); uso engine clasico")
+        try:
+            return engine.chat(pregunta) if engine else "Engine no disponible"
+        except Exception as e2:
+            return f"Error core: {e2}"
+
 
 def estado_bridge():
-    try:
-        from arkani_agent import correr_agente
-        agente_ok = True
-    except:
-        agente_ok = False
     try:
         r = requests.get(f"{NEXUS_RAD_URL}/pacientes/", timeout=2)
         rad_ok = r.status_code == 200
     except Exception:
         rad_ok = False
-    return {
-        "bridge": "ONLINE",
-        "brain": BRAIN_DISPONIBLE,
-        "agente": agente_ok,
-        "nexus_rad": rad_ok,
-        "version": "1.2"
-    }
+    try:
+        from arkani_habilidades import contar_habilidades
+        n_hab = contar_habilidades()
+    except Exception:
+        n_hab = 0
+    return {"bridge": "ONLINE", "version": "2.0", "nexus_rad": rad_ok,
+            "evolve": EVOLVE_DISPONIBLE, "habilidades": n_hab}
+
 
 if __name__ == "__main__":
-    print("Bridge v1.2", estado_bridge())
+    print("Bridge v2.0", estado_bridge())
+    for q in ["autoprograma: indice cardiotoracico", "muestrame los archivos",
+              "paciente con nodulo de 8 mm, que dice fleischner?", "worklist",
+              "agente: lista mis scripts", "volumen de 23 x 18 x 15 mm"]:
+        print(f"  {decidir_modo(q):7} <- {q}")
