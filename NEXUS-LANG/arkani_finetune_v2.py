@@ -1,4 +1,3 @@
-from transformers import TrainerCallback
 """
 arkani_finetune_v2.py — Fine-tuning Fractal ARKANI para CPU
 ============================================================
@@ -30,6 +29,14 @@ RESULTADO:
   arkani-fractal-merged/   ← modelo completo fusionado
   Modelfile_arkani_fractal ← listo para: ollama create arkani-fractal -f Modelfile_arkani_fractal
 """
+
+try:
+    from transformers import TrainerCallback
+except ImportError:
+    # Si no está instalado transformers, definimos TrainerCallback como object
+    # para que el modo --solo-verificar funcione sin transformers
+    class TrainerCallback:
+        pass
 
 import os
 import sys
