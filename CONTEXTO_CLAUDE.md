@@ -1,6 +1,6 @@
 # CONTEXTO ARKANI NEXUS - PARA CLAUDE
-Actualizado: 2026-09-30 20:41:16
-Último commit: 09fe323 - Auto: Contexto actualizado 2026-09-30 20:04:42
+Actualizado: 2026-09-30 22:40:22
+Último commit: 0a75bf9 - Auto: Contexto actualizado 2026-09-30 20:41:16
 
 ## Arquitectura activa
 - arkani_web.py (Flask + SocketIO, puerto 8081)
@@ -11,6 +11,7 @@ Actualizado: 2026-09-30 20:41:16
 - URL: https://outscore-goes-january.ngrok-free.dev
 
 ## Git History (últimos 10 commits)
+0a75bf9 Auto: Contexto actualizado 2026-09-30 20:41:16
 09fe323 Auto: Contexto actualizado 2026-09-30 20:04:42
 a5a97f4 Auto: Contexto actualizado 2026-09-30 19:42:29
 a76c2da Auto: Contexto actualizado 2026-09-30 19:22:23
@@ -20,7 +21,6 @@ e7ea0c6 Estado 29 sep: MedGemma con vision + PyTorch ROCm en GPU
 899893f Auto: Contexto actualizado 2026-09-28 23:03:39
 8e24ee2 Cambio aprobado en arkani_finetune_v2.py: Muevo la importación de "from transformers import TrainerCal
 c6e8a68 Auto: Contexto actualizado 2026-09-28 21:09:25
-c6b1e0a Auto: Contexto actualizado 2026-09-28 20:54:43
 
 ## Pendientes
 - nexus_remote_daemon.py (M2M JWT)
