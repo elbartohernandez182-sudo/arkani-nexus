@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>NEXUS RAD - Worklist PACS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+body { display: flex; min-height: 100vh; }
+.nx-app { display: flex; width: 100%; }
+.nx-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.nx-content { padding: 22px 28px; flex: 1; overflow-y: auto; }
+
+.filtros {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px; margin-bottom: 16px;
+}
+.filtros-acciones {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-soft);
+  font-size: 0.85em; color: var(--ink-muted);
+}
+
+.tabla-worklist { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border-soft); }
+.fila {
+  display: grid; grid-template-columns: 2.2fr 1.6fr 1.1fr 0.9fr 1fr 250px;
+  align-items: center; padding: 14px 18px; background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-soft); font-size: 0.88em; gap: 10px;
+}
+.fila:last-child { border-bottom: none; }
+.fila:hover { background: var(--bg-surface-alt); }
+.fila-cabecera {
+  font-size: 0.7em; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-muted);
+  font-weight: 600; background: var(--bg-surface-alt);
+}
+.fila-cabecera:hover { background: var(--bg-surface-alt); }
+
+.pac-nombre { font-family: var(--font-display); font-weight: 600; color: var(--ink); }
+.pac-sub { font-size: 0.82em; color: var(--ink-muted); margin-top: 3px; font-family: var(--font-data); }
+
+.badge-modalidad {
+  display: inline-block; padding: 2px 8px; background: var(--bg-surface-raised);
+  border: 1px solid var(--border-strong); border-radius: 4px; font-weight: 700;
+  color: var(--teal); font-size: 0.82em; font-family: var(--font-data);
+}
+.estudio-desc { font-size: 0.85em; color: var(--ink-muted); margin-top: 4px; }
+
+.fecha-cel { font-family: var(--font-data); font-size: 0.85em; color: var(--ink-muted); }
+
+.acciones-cel { display: flex; gap: 8px; justify-content: flex-end; }
+.icon-btn {
+  background: var(--bg-surface-alt); border: 1px solid var(--border-soft); color: var(--ink);
+  padding: 6px 11px; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.8em;
+  font-family: var(--font-ui);
+}
+.icon-btn:hover { background: var(--bg-surface-raised); border-color: var(--teal); color: var(--teal); }
+
+.vacio { padding: 40px; text-align: center; color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="nx-app">
+  <div class="nx-rail">
+    <div class="nx-rail-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2 L21 7 V17 L12 22 L3 17 V7 Z"/><path d="M12 8 V16 M8 10 V14 M16 10 V14"/></svg>
+    </div>
+    <a href="expediente.html" class="nx-rail-item" title="Expediente" style="color:inherit; text-decoration:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2h9l5 5v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>
+    </a>
+    <div class="nx-rail-item activo" title="Worklist PACS">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg>
+    </div>
+  </div>
+
+  <div class="nx-main">
+    <div class="nx-topbar">
+      <div class="nx-brand"><span class="marca-punto">Ξ</span> NEXUS RAD — Worklist PACS</div>
+      <div class="nx-sesion">
+        <span>Sesion: <strong id="sesion-nombre"></strong></span>
+        <button class="nx-btn" onclick="window.location.href='expediente.html'">Ir al expediente</button>
+      </div>
+    </div>
+
+    <div class="nx-content">
+      <div class="nx-card">
+        <div class="filtros">
+          <div class="nx-campo" style="margin-bottom:0;">
+            <label>Paciente / Expediente</label>
+            <input type="text" id="filtro-paciente" placeholder="Nombre o EXP-..." oninput="filtrar()">
+          </div>
+          <div class="nx-campo" style="margin-bottom:0;">
+            <label>Modalidad</label>
+            <select id="filtro-modalidad" onchange="filtrar()">
+              <option value="">Todas</option>
+              <option value="DX">DX</option><option value="CT">CT</option>
+              <option value="MR">MR</option><option value="US">US</option>
+            </select>
+          </div>
+          <div class="nx-campo" style="margin-bottom:0;">
+            <label>Prioridad</label>
+            <select id="filtro-prioridad" onchange="filtrar()">
+              <option value="">Todas</option>
+              <option value="urgente">Urgente (2h)</option>
+              <option value="rutina">Rutina (24h)</option>
+            </select>
+          </div>
+          <div class="nx-campo" style="margin-bottom:0;">
+            <label>Radiologo asignado</label>
+            <input type="text" id="filtro-medico" placeholder="Nombre del medico..." oninput="filtrar()">
+          </div>
+          <div class="nx-campo" style="margin-bottom:0;">
+            <label>Ordenar por</label>
+            <select id="orden" onchange="filtrar()">
+              <option value="fecha_desc">Mas recientes</option>
+              <option value="fecha_asc">Mas antiguos</option>
+              <option value="urgencia">Urgencia (vence antes primero)</option>
+            </select>
+          </div>
+        </div>
+        <div class="filtros-acciones">
+          <button class="nx-btn-texto" onclick="limpiarFiltros()">Limpiar filtros</button>
+          <span id="contador">Cargando...</span>
+        </div>
+      </div>
+
+      <div class="tabla-worklist">
+        <div class="fila fila-cabecera">
+          <div>Paciente</div><div>Estudio</div><div>Fecha</div><div>Prioridad</div><div>Estado</div><div></div>
+        </div>
+        <div id="cuerpo-worklist"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin;  // v6: funciona desde cualquier equipo de la red
+const TOKEN = sessionStorage.getItem('nexus_rad_token');
+let TODOS = [];
+
+if (!TOKEN) window.location.href = '/';
+
+async function authFetch(url) {
+  const res = await fetch(url, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+  if (res.status === 401) { alert('Sesion expirada'); window.location.href = '/'; throw new Error('sesion'); }
+  return res;
+}
+
+function calcularReloj(fechaEstudio, prioridad, estado) {
+  const limiteHoras = prioridad === 'urgente' ? 2 : 24;
+  const inicio = new Date(fechaEstudio);
+  const limite = new Date(inicio.getTime() + limiteHoras * 3600 * 1000);
+  const restanteMs = limite - new Date();
+  const horas = Math.abs(restanteMs / 3600000);
+
+  if (estado === 'completado') {
+    return { clase: 'nx-badge-normal', texto: 'Completado' };
+  }
+  if (restanteMs < 0) {
+    return { clase: 'nx-badge-critico', texto: `Vencido hace ${horas.toFixed(1)}h` };
+  }
+  if (prioridad === 'urgente') {
+    return { clase: 'nx-badge-urgente', texto: `${horas.toFixed(1)}h restantes` };
+  }
+  return { clase: 'nx-badge-normal', texto: `${horas.toFixed(1)}h restantes` };
+}
+
+async function cargar() {
+  const res = await authFetch(`${API}/pacs/worklist/`);
+  const estudios = await res.json();
+
+  const resPac = await authFetch(`${API}/pacientes/`);
+  const pacientes = await resPac.json();
+  const mapaPac = {};
+  pacientes.forEach(p => mapaPac[p.id] = p);
+
+  TODOS = estudios.map(e => ({ ...e, _paciente: mapaPac[e.paciente_id] || null }));
+  filtrar();
+}
+
+function filtrar() {
+  const qPac = document.getElementById('filtro-paciente').value.toLowerCase();
+  const qMod = document.getElementById('filtro-modalidad').value;
+  const qPri = document.getElementById('filtro-prioridad').value;
+  const qMed = document.getElementById('filtro-medico').value.toLowerCase();
+  const orden = document.getElementById('orden').value;
+
+  let filtrados = TODOS.filter(e => {
+    const nombrePac = e._paciente ? e._paciente.nombre.toLowerCase() : '';
+    const expPac = e._paciente ? e._paciente.numero_expediente.toLowerCase() : '';
+    const matchPac = !qPac || nombrePac.includes(qPac) || expPac.includes(qPac);
+    const matchMod = !qMod || e.modalidad === qMod;
+    const matchPri = !qPri || e.prioridad === qPri;
+    const matchMed = !qMed || (e.medico_asignado_nombre || '').toLowerCase().includes(qMed);
+    return matchPac && matchMod && matchPri && matchMed;
+  });
+
+  filtrados.sort((a, b) => {
+    if (orden === 'fecha_asc') return new Date(a.fecha_estudio) - new Date(b.fecha_estudio);
+    if (orden === 'urgencia') {
+      const limA = new Date(a.fecha_estudio).getTime() + (a.prioridad === 'urgente' ? 2 : 24) * 3600000;
+      const limB = new Date(b.fecha_estudio).getTime() + (b.prioridad === 'urgente' ? 2 : 24) * 3600000;
+      return limA - limB;
+    }
+    return new Date(b.fecha_estudio) - new Date(a.fecha_estudio);
+  });
+
+  renderizar(filtrados);
+}
+
+function renderizar(estudios) {
+  document.getElementById('contador').innerText = `${estudios.length} estudio(s)`;
+  const cuerpo = document.getElementById('cuerpo-worklist');
+
+  if (estudios.length === 0) {
+    cuerpo.innerHTML = `<div class="vacio">No hay estudios que coincidan con los filtros.</div>`;
+    return;
+  }
+
+  cuerpo.innerHTML = estudios.map(e => {
+    const nombrePac = e.paciente_nombre || (e._paciente ? e._paciente.nombre : null);
+    const expPac = e.paciente_numero_expediente || (e._paciente ? e._paciente.numero_expediente : '');
+    const reloj = calcularReloj(e.fecha_estudio, e.prioridad, e.estado);
+    const fecha = new Date(e.fecha_estudio);
+    const badgeEstado = e.estado === 'completado' ? 'estado-completado' : 'estado-pendiente';
+
+    return `
+      <div class="fila">
+        <div>
+          <div class="pac-nombre">${nombrePac || '---'}</div>
+          <div class="pac-sub">${expPac || ''}${e.medico_asignado_nombre ? ' &middot; Dr(a). ' + e.medico_asignado_nombre : ''}</div>
+        </div>
+        <div>
+          <span class="badge-modalidad">${e.modalidad}</span> ${e.descripcion_estudio}
+          <div class="estudio-desc">Accession: ${e.accession_number}</div>
+        </div>
+        <div class="fecha-cel">${fecha.toLocaleDateString()}<br>${fecha.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div>
+        <div><span class="nx-badge ${reloj.clase}">${reloj.texto}</span></div>
+        <div><span class="estado-badge ${badgeEstado}">${e.estado}</span></div>
+        <div class="acciones-cell" style="display:flex; gap:8px; justify-content:flex-end;">
+          <button class="icon-btn" onclick="abrirVisor(${e.id})" title="Ver estudio">Visor</button>
+          <button class="icon-btn" onclick="irAExpediente(${e.paciente_id})" title="Ver expediente">Expediente</button>
+          <button class="icon-btn" onclick="irAReporte(${e.id})" title="Escribir/ver reporte">Reporte</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function limpiarFiltros() {
+  document.getElementById('filtro-paciente').value = '';
+  document.getElementById('filtro-modalidad').value = '';
+  document.getElementById('filtro-prioridad').value = '';
+  document.getElementById('filtro-medico').value = '';
+  document.getElementById('orden').value = 'fecha_desc';
+  filtrar();
+}
+
+function abrirVisor(estudioId) { window.open(`visor.html?id=${estudioId}`, '_blank'); }
+function irAExpediente(pacienteId) { window.location.href = `expediente.html?paciente_id=${pacienteId}`; }
+function irAReporte(estudioId) { window.open(`reporte.html?id=${estudioId}`, '_blank'); }
+
+window.onload = () => {
+  document.getElementById('sesion-nombre').innerText = sessionStorage.getItem('nexus_rad_nombre') || '';
+  cargar();
+  setInterval(filtrar, 60000);  // refresca los relojes de urgencia cada minuto
+};
+</script>
+</body>
+</html>

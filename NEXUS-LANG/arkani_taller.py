@@ -471,6 +471,229 @@ def listar() -> list:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# TALLER DE CAMBIOS (Fase 5): modificar archivos EXISTENTES con aprobacion
+# ─────────────────────────────────────────────────────────────────────────────
+# Arkani propone la version nueva de un archivo; se valida la sintaxis, se
+# calcula la diferencia linea por linea y se guarda como PROPUESTA DE CAMBIO.
+# Nada se escribe en el archivo real hasta que el Constructor aprueba; al
+# aprobar se respalda el original y se hace commit en git (reversible).
+# Los archivos del NUCLEO quedan bloqueados (se editan a mano o conmigo).
+
+import difflib
+
+CAMBIOS_DIR = TALLER_DIR / "cambios"
+EXT_EDITABLES = {".py", ".md", ".txt", ".json", ".sh", ".html", ".css", ".js", ".yaml", ".yml"}
+MAX_BYTES_EDITABLE = 60_000   # ~19k tokens de entrada; la respuesta solo trae los fragmentos
+
+
+def _resolver_archivo(nombre: str) -> Path:
+    """Busca el archivo por nombre dentro de NEXUS (sin salirse de ahi)."""
+    cand = Path(nombre)
+    if cand.is_absolute() and cand.exists():
+        ruta = cand.resolve()
+    else:
+        ruta = None
+        for raiz in (LANG_DIR, NEXUS_DIR):
+            for p in raiz.rglob(Path(nombre).name):
+                if not any(x in p.parts for x in ("venv", ".git", "respaldo_v5", "respaldo_fase1",
+                                                  "respaldo_fase3", "legado", "cambios", "propuestas")):
+                    ruta = p.resolve()
+                    break
+            if ruta:
+                break
+    if not ruta or not ruta.is_file():
+        raise ValueError(f"No encontre el archivo '{nombre}' dentro de NEXUS.")
+    if not str(ruta).startswith(str(NEXUS_DIR.resolve())):
+        raise ValueError("Solo se pueden modificar archivos dentro de NEXUS.")
+    if ruta.name in NUCLEO:
+        raise ValueError(f"{ruta.name} es parte del NUCLEO de Arkani: no se modifica desde el taller.")
+    if ruta.suffix.lower() not in EXT_EDITABLES:
+        raise ValueError(f"Tipo de archivo no editable desde el taller: {ruta.suffix}")
+    if ruta.stat().st_size > MAX_BYTES_EDITABLE:
+        raise ValueError(f"{ruta.name} es muy grande para el contexto de qwen3 "
+                         f"({ruta.stat().st_size // 1024} KB > {MAX_BYTES_EDITABLE // 1024} KB).")
+    return ruta
+
+
+def _contexto_sistema() -> str:
+    try:
+        from arkani_habilidades import estado_sistema
+        return "\n\nESTADO REAL DEL SISTEMA (por si el cambio depende del hardware o del modelo):\n" \
+               + estado_sistema()
+    except Exception:
+        return ""
+
+
+# Marcadores en su PROPIA linea y exactos (7 caracteres), como los de git: asi no
+# chocan con lineas decorativas del archivo como "=====...=====" dentro de un docstring.
+_BLOQUE_SR = re.compile(r"^<<<<<<< ?BUSCAR[ \t]*\n(.*?)\n^=======[ \t]*\n(.*?)\n?^>>>>>>> ?REEMPLAZAR[ \t]*$",
+                        re.S | re.M)
+
+
+def _aplicar_bloques(original: str, bloques: list) -> tuple:
+    """Aplica bloques BUSCAR/REEMPLAZAR. Devuelve (texto_nuevo, error|None).
+    Cada BUSCAR debe aparecer exactamente una vez (exacto, o ignorando espacios
+    al final de linea)."""
+    texto = original
+    for n, (buscar, reemplazar) in enumerate(bloques, 1):
+        if not buscar.strip():
+            return None, f"el bloque {n} tiene BUSCAR vacio"
+        veces = texto.count(buscar)
+        if veces == 1:
+            texto = texto.replace(buscar, reemplazar, 1)
+            continue
+        if veces > 1:
+            return None, f"el texto del bloque {n} aparece {veces} veces; incluye mas lineas para que sea unico"
+        # tolerancia: comparar lineas sin espacios finales
+        lin_t = texto.split("\n")
+        lin_b = [l.rstrip() for l in buscar.split("\n")]
+        hallados = [i for i in range(len(lin_t) - len(lin_b) + 1)
+                    if [l.rstrip() for l in lin_t[i:i + len(lin_b)]] == lin_b]
+        if len(hallados) != 1:
+            primera = buscar.strip().splitlines()[0][:80]
+            return None, (f"el bloque {n} no coincide con el archivo (empieza con: {primera!r}). "
+                          f"Copia las lineas EXACTAS del archivo actual en BUSCAR")
+        i = hallados[0]
+        texto = "\n".join(lin_t[:i] + reemplazar.split("\n") + lin_t[i + len(lin_b):])
+    return texto, None
+
+
+def proponer_cambio(nombre_archivo: str, instruccion: str, aviso=None) -> dict:
+    """Arkani propone SOLO los fragmentos que cambian (bloques BUSCAR/REEMPLAZAR):
+    funciona con archivos grandes y no puede 'perder' partes que no toca."""
+    avisar = aviso or (lambda e, d: None)
+    try:
+        ruta = _resolver_archivo(nombre_archivo)
+    except ValueError as e:
+        return {"ok": False, "error": str(e)}
+    original = ruta.read_text(encoding="utf-8", errors="replace")
+    sistema = ("Eres el editor de codigo de ARKANI. Modificas un archivo existente siguiendo la "
+               "instruccion del Constructor, con cambios minimos y precisos. No inventes rutas, "
+               "modelos ni datos: usa el ESTADO REAL DEL SISTEMA si la instruccion depende de el.\n"
+               "Responde EXACTAMENTE con este formato (uno o varios bloques):\n\n"
+               "RESUMEN: <una o dos lineas de lo que cambiaste>\n"
+               "<<<<<<< BUSCAR\n<lineas EXACTAS copiadas del archivo actual>\n=======\n"
+               "<las lineas nuevas que las reemplazan>\n>>>>>>> REEMPLAZAR\n\n"
+               "Reglas: en BUSCAR copia las lineas tal cual (con su sangria), las suficientes para "
+               "que sean unicas; no repitas el archivo completo; no uses markdown.")
+    usuario = (f"ARCHIVO: {ruta.relative_to(NEXUS_DIR)}\n\nINSTRUCCION: {instruccion}"
+               f"{_contexto_sistema()}\n\nCONTENIDO ACTUAL:\n{original}")
+    mensajes = [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]
+    texto, nuevo, error = "", None, None
+    for intento in (1, 2):
+        avisar("generando", {"intento": intento, "pensando": intento > 1})
+        try:
+            payload = {"model": MODELO, "stream": False, "think": intento > 1, "messages": mensajes,
+                       "options": {"temperature": 0.2, "num_ctx": 24576,
+                                   "num_predict": 9000 if intento > 1 else 4000}}
+            r = requests.post(f"{OLLAMA}/api/chat", json=payload, timeout=1200)
+            if r.status_code == 400 and "think" in r.text.lower():
+                payload.pop("think")
+                r = requests.post(f"{OLLAMA}/api/chat", json=payload, timeout=1200)
+            r.raise_for_status()
+            texto = re.sub(r"<think>.*?</think>", "", r.json().get("message", {}).get("content", ""), flags=re.S)
+        except requests.RequestException as e:
+            return {"ok": False, "error": f"Ollama no responde: {e}"}
+        bloques = _BLOQUE_SR.findall(texto)
+        if not bloques:
+            error = "no devolvio bloques BUSCAR / REEMPLAZAR"
+        else:
+            nuevo, error = _aplicar_bloques(original, bloques)
+        if not error:
+            break
+        avisar("resultado", {"intento": intento, "ok": False, "resumen": error})
+        mensajes += [{"role": "assistant", "content": texto},
+                     {"role": "user", "content": f"No se pudo aplicar: {error}. Corrige y responde "
+                                                 f"de nuevo con el formato completo."}]
+    if error:
+        return {"ok": False, "error": f"No se pudo aplicar la propuesta: {error}"}
+    if not nuevo.endswith("\n"):
+        nuevo += "\n"
+    m_res = re.search(r"RESUMEN\s*:\s*(.+)", texto)
+    resumen = m_res.group(1).strip() if m_res else "(sin resumen)"
+
+    avisos = []
+    if ruta.suffix.lower() == ".py":
+        try:
+            ast.parse(nuevo)
+        except SyntaxError as e:
+            avisos.append(f"ERROR DE SINTAXIS en la propuesta (linea {e.lineno}): {e.msg}")
+    elif ruta.suffix.lower() == ".json":
+        try:
+            json.loads(nuevo)
+        except json.JSONDecodeError as e:
+            avisos.append(f"JSON invalido en la propuesta: {e}")
+    lin_o, lin_n = original.splitlines(), nuevo.splitlines()
+    if len(lin_n) < 0.8 * len(lin_o) and not re.search(r"borra|elimina|quita|limpia|reduce",
+                                                         instruccion, re.I):
+        avisos.append(f"La propuesta tiene {len(lin_n)} lineas contra {len(lin_o)} del original: "
+                      f"puede haber perdido partes. Revisa el diff con cuidado.")
+    diff = "".join(difflib.unified_diff(original.splitlines(True), nuevo.splitlines(True),
+                                        fromfile=f"a/{ruta.name}", tofile=f"b/{ruta.name}", n=2))
+    if not diff:
+        return {"ok": False, "error": "La propuesta es identica al archivo actual (no hubo cambios)."}
+    agregadas = sum(1 for l in diff.splitlines() if l.startswith("+") and not l.startswith("+++"))
+    quitadas = sum(1 for l in diff.splitlines() if l.startswith("-") and not l.startswith("---"))
+
+    CAMBIOS_DIR.mkdir(parents=True, exist_ok=True)
+    carpeta = CAMBIOS_DIR / f"{datetime.now():%Y%m%d_%H%M%S}_{_slug(ruta.stem)}"
+    carpeta.mkdir()
+    (carpeta / "original").write_text(original, encoding="utf-8")
+    (carpeta / "nuevo").write_text(nuevo, encoding="utf-8")
+    (carpeta / "cambio.diff").write_text(diff, encoding="utf-8")
+    valido = not any(a.startswith(("ERROR", "JSON")) for a in avisos)
+    info = {"tipo": "cambio", "archivo": str(ruta), "instruccion": instruccion, "resumen": resumen,
+            "agregadas": agregadas, "quitadas": quitadas, "avisos": avisos, "valido": valido,
+            "aprobado": False, "fecha": datetime.now().isoformat(timespec="seconds"), "modelo": MODELO}
+    (carpeta / "informe.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
+    avisar("resultado", {"intento": 1, "ok": valido,
+                         "resumen": f"{resumen} (+{agregadas} / -{quitadas} lineas)"
+                                    + ("\n" + "\n".join(avisos) if avisos else "")})
+    return {"ok": valido, "carpeta": carpeta.name, "resumen": resumen, "diff": diff,
+            "agregadas": agregadas, "quitadas": quitadas, "avisos": avisos, "archivo": str(ruta)}
+
+
+def aprobar_cambio(nombre_carpeta: str) -> str:
+    carpeta = CAMBIOS_DIR / nombre_carpeta
+    if "/" in nombre_carpeta or not (carpeta / "informe.json").exists():
+        return "No existe esa propuesta de cambio."
+    info = json.loads((carpeta / "informe.json").read_text(encoding="utf-8"))
+    if info.get("aprobado"):
+        return "Ese cambio ya estaba aplicado."
+    if not info.get("valido"):
+        return "La propuesta tiene errores (sintaxis/JSON): no se puede aplicar."
+    ruta = Path(info["archivo"])
+    actual = ruta.read_text(encoding="utf-8", errors="replace")
+    if actual != (carpeta / "original").read_text(encoding="utf-8"):
+        return ("El archivo cambio desde que se hizo la propuesta; no la aplico para no pisar "
+                "cambios. Pide la propuesta de nuevo.")
+    ruta.write_text((carpeta / "nuevo").read_text(encoding="utf-8"), encoding="utf-8")
+    info["aprobado"] = True
+    (carpeta / "informe.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
+    msg = f"✅ Cambio aplicado a {ruta.name} (original respaldado en taller/cambios/{nombre_carpeta})"
+    try:
+        subprocess.run(["git", "add", str(ruta)], cwd=NEXUS_DIR, capture_output=True, check=True)
+        subprocess.run(["git", "commit", "-m", f"Cambio aprobado en {ruta.name}: {info['resumen'][:60]}"],
+                       cwd=NEXUS_DIR, capture_output=True, check=True)
+        msg += " · commit hecho"
+    except Exception:
+        msg += " · (sin commit: el archivo no esta en git)"
+    return msg
+
+
+def listar_cambios() -> list:
+    if not CAMBIOS_DIR.exists():
+        return []
+    salida = []
+    for c in sorted(CAMBIOS_DIR.iterdir(), reverse=True):
+        try:
+            salida.append((c.name, json.loads((c / "informe.json").read_text(encoding="utf-8"))))
+        except Exception:
+            pass
+    return salida
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # CLI
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -493,7 +716,29 @@ if __name__ == "__main__":
     ap.add_argument("--construir-imagen", action="store_true",
                     help=f"Crear {IMAGEN_ARKANI} con {', '.join(LIBS_ARKANI)}")
     ap.add_argument("--intentos", type=int, default=MAX_INTENTOS)
+    ap.add_argument("--modificar", nargs=2, metavar=("ARCHIVO", "INSTRUCCION"),
+                    help="Proponer un cambio a un archivo existente")
+    ap.add_argument("--cambios", action="store_true", help="Ver propuestas de cambio")
+    ap.add_argument("--aprobar-cambio", metavar="CARPETA", help="Aplicar un cambio propuesto")
     a = ap.parse_args()
+
+    if a.modificar:
+        r = proponer_cambio(a.modificar[0], a.modificar[1], aviso=_aviso_terminal)
+        if r.get("error"):
+            print("❌", r["error"]); sys.exit(1)
+        print(r["diff"][:6000])
+        print(f"\n{'✅' if r['ok'] else '❌'} {r['resumen']}  (+{r['agregadas']} / -{r['quitadas']})")
+        for av in r["avisos"]:
+            print("⚠", av)
+        print(f"   Aplicar:  python3 arkani_taller.py --aprobar-cambio {r['carpeta']}")
+        sys.exit(0)
+    if a.cambios:
+        for n, i in listar_cambios():
+            est = "APLICADO" if i.get("aprobado") else ("LISTO" if i.get("valido") else "CON ERRORES")
+            print(f"{est:11} {n}  {Path(i['archivo']).name}: {i['resumen'][:80]}")
+        sys.exit(0)
+    if a.aprobar_cambio:
+        print(aprobar_cambio(a.aprobar_cambio)); sys.exit(0)
 
     if a.construir_imagen:
         sys.exit(0 if construir_imagen() else 1)

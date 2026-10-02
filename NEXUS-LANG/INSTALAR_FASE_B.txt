@@ -1,0 +1,29 @@
+FASE B — arkani-mini estudia lo que cosecharon los maestros
+===========================================================
+Copia UN bloque a la vez.
+
+1) Instalar
+cd /opt/arkani/NEXUS/NEXUS-LANG && source venv/bin/activate
+unzip -o ~/Descargas/fase_b.zip -d .
+
+2) (Recomendado) Revisar las 12 descripciones de MedGemma como radiologo
+python3 revisar_medgemma.py
+   a=aprobar  c=corregir  r=rechazar  s=saltar  q=salir
+   Solo lo aprobado/corregido entra al entrenamiento.
+
+3) Preparar el libro de texto (limpia "segun el fragmento", duplicados, triviales)
+python3 preparar_dataset_mini.py
+
+4) Prueba corta de entrenamiento (unos minutos; descarga Qwen3-1.7B ~3.4 GB la primera vez)
+/opt/arkani/NEXUS/venv-entrenamiento/bin/python entrenar_arkani_mini.py --prueba
+   Debe terminar con: "PRUEBA COMPLETA: todo funciona"
+
+5) Entrenamiento real (se puede dejar corriendo solo; ~1 hora aprox.)
+nohup /opt/arkani/NEXUS/venv-entrenamiento/bin/python entrenar_arkani_mini.py > /opt/arkani/NEXUS/modelos/entrenamiento.log 2>&1 &
+tail -f /opt/arkani/NEXUS/modelos/entrenamiento.log        (Ctrl+C solo cierra el visor)
+
+6) Resultado
+cat /opt/arkani/NEXUS/modelos/arkani-mini/reporte_examen.json
+ollama run arkani-mini:latest "hola, quien eres?"
+
+NOTA: mientras entrena, Arkani (el chat) queda dormido; se despierta solo al escribirle.

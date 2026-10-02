@@ -484,6 +484,22 @@ document.addEventListener('DOMContentLoaded', () => {
         .mod-conexion .punto { width:9px; height:9px; border-radius:50%; display:inline-block; }
         .mod-conexion button { font-size:0.9em; padding:3px 10px; border-radius:4px; cursor:pointer; background:#0d1117;
                                border:1px solid #00ffff55; color:#00ffff; }
+
+        /* ═══ GESTOR DE CONVERSACIONES ═══ */
+        .conv-item{position:relative;padding-right:18px}
+        .conv-item .conv-menu-btn{position:absolute;right:2px;top:2px;cursor:pointer;opacity:.5;padding:0 4px}
+        .conv-item .conv-menu-btn:hover{opacity:1}
+        .conv-pin{color:#ffcc00;margin-right:3px}
+        .conv-popup{position:fixed;z-index:9999;background:#0d1117;border:1px solid #00ffff55;border-radius:8px;padding:4px;min-width:190px;box-shadow:0 6px 24px #000a}
+        .conv-popup div{padding:7px 10px;cursor:pointer;font-size:.82em;color:#ddd;border-radius:5px}
+        .conv-popup div:hover{background:#00ffff18;color:#00ffff}
+        .conv-modal-fondo{position:fixed;inset:0;background:#000b;z-index:9998;display:flex;align-items:center;justify-content:center}
+        .conv-modal{background:#0b0f16;border:1px solid #00ffff44;border-radius:10px;width:min(720px,94vw);max-height:84vh;display:flex;flex-direction:column}
+        .conv-modal h3{margin:0;padding:12px 16px;color:#00ffff;font-size:.95em;border-bottom:1px solid #ffffff14}
+        .conv-modal .lista{overflow-y:auto;padding:8px 16px;flex:1}
+        .conv-modal label{display:flex;gap:8px;align-items:flex-start;padding:6px 4px;border-bottom:1px solid #ffffff0d;font-size:.82em;color:#ccc;cursor:pointer}
+        .conv-modal .acciones{display:flex;gap:8px;padding:10px 16px;border-top:1px solid #ffffff14;flex-wrap:wrap}
+        .conv-modal button{padding:6px 12px;border-radius:5px;cursor:pointer;background:#0d1117;border:1px solid #00ffff55;color:#00ffff;font-size:.8em}
 </style>
 </head>
 <body>
@@ -543,7 +559,8 @@ document.addEventListener('DOMContentLoaded', () => {
         <!-- Nombre clicable — abre avatar para editar -->
         <div class="arkani-name-display" id="sidebarNombre" onclick="switchTab('avatar')" title="Cambiar nombre">ARKANI</div>
         <div class="arkani-status">● EN LÍNEA</div>
-        <div class="conv-title">CONVERSACIONES</div>
+        <button onclick="convNueva()" style="width:100%;margin:6px 0;padding:6px;border-radius:6px;cursor:pointer;background:#00ffff14;border:1px solid #00ffff55;color:#00ffff;font-family:inherit;font-size:.78em">＋ NUEVA CONVERSACIÓN</button>
+        <div class="conv-title">CONVERSACIONES <span onclick="convAbrirGestor()" title="Gestionar conversaciones" style="cursor:pointer;float:right">⚙</span></div>
         <div id="sidebarConvs"></div>
     </div>
 
@@ -1196,6 +1213,31 @@ Ejemplo: Función que lee un archivo DICOM y extrae los metadatos del paciente">
                     <input class="beta-input" id="betaNombre" placeholder="ARKANI" maxlength="20">
                     <button class="btn-pink-sm" onclick="betaGuardarNombre()">💾 GUARDAR</button>
                 </div>
+                <!-- Personalización de la interfaz -->
+                <div class="beta-section" id="prefSeccion">
+                    <div class="beta-section-title">🎛️ PERSONALIZAR MI ARKANI</div>
+                    <label style="font-size:.78em;color:#ccc">Tono de color: <input type="range" id="prefTono" min="0" max="330" step="30" value="0" oninput="prefAplicar(prefLeer())" style="width:100%"></label>
+                    <label style="font-size:.78em;color:#ccc">Tipo de letra:
+                        <select id="prefFuente" class="beta-input" onchange="prefAplicar(prefLeer())">
+                            <option value="">Terminal (original)</option>
+                            <option value="'Segoe UI', Arial, sans-serif">Moderna</option>
+                            <option value="Georgia, 'Times New Roman', serif">Clásica</option>
+                            <option value="Verdana, Tahoma, sans-serif">Muy legible</option>
+                        </select></label>
+                    <label style="font-size:.78em;color:#ccc">Tamaño: <input type="range" id="prefTamano" min="85" max="130" step="5" value="100" oninput="prefAplicar(prefLeer())" style="width:100%"></label>
+                    <label style="font-size:.78em;color:#ccc">Personalidad de Arkani:
+                        <select id="prefPersonalidad" class="beta-input">
+                            <option value="">Equilibrada</option><option value="formal">Formal</option>
+                            <option value="cercano">Cercana</option><option value="breve">Breve</option>
+                            <option value="detallado">Detallada</option>
+                        </select></label>
+                    <div style="font-size:.78em;color:#ccc;margin-top:6px">Menús visibles:</div>
+                    <div id="prefMenus" style="display:flex;flex-wrap:wrap;gap:6px;font-size:.75em;color:#ccc;margin:4px 0 8px"></div>
+                    <div style="display:flex;gap:8px">
+                        <button class="btn-pink-sm" onclick="prefGuardar()">💾 GUARDAR</button>
+                        <button class="btn-pink-sm" onclick="prefRestablecer()">↺ ORIGINAL</button>
+                    </div>
+                </div>
                 <!-- Avatar -->
                 <div class="beta-section">
                     <div class="beta-section-title">🎨 MI AVATAR</div>
@@ -1228,7 +1270,7 @@ Ejemplo: Mi nombre es Juan, soy ingeniero en Monterrey"></textarea>
                     <button class="btn-pink-sm" style="width:100%" onclick="switchTab('chat')">💬 IR AL CHAT</button>
                 </div>
                 <div style="color:#ffffff22;font-size:0.72em;text-align:center;margin-top:auto">
-                    ARKANI NEXUS · Protocolo Wardenclyffe · Elías Hernández · Xalapa, México
+                    ARKANI NEXUS · Protocolo Wardenclyffe · Xalapa, México
                 </div>
             </div>
         </div>
@@ -1622,7 +1664,7 @@ async function cargarHipocampo(){
 
 // ── SIDEBAR CONVS ────────────────────────────
 async function cargarSidebarConvs(){
-    try{const r=await fetch('/status');const d=await r.json();const cont=document.getElementById('sidebarConvs');const convs=d.ultimas_conversaciones||[];cont.innerHTML='';convs.forEach(c=>{const div=document.createElement('div');div.className='conv-item';div.textContent=c.pregunta||'...';div.title=c.fecha||'';div.onclick=()=>{document.getElementById('chatInput').value=c.pregunta||'';switchTab('chat');};cont.appendChild(div);});}catch(e){}
+    try{const r=await fetch('/status');const d=await r.json();if(typeof convRefrescar==='function')convRefrescar();}catch(e){}
 }
 
 // ── TABS ─────────────────────────────────────
@@ -2341,6 +2383,222 @@ function addMsg(tipo, texto, hora){
     box.appendChild(div);box.scrollTop=box.scrollHeight;
 }
 
+</script>
+
+<script>
+// ═══ FASE 4: NEXUS-OFFICE real · SAM con el Taller · Almacén Fractal en NEXUS-PACK ═══
+async function officeGenerar(){
+    const tipo=document.getElementById('officeType').value;
+    const desc=document.getElementById('officeDescripcion').value.trim();
+    const lista=document.getElementById('officeDocsList');
+    if(desc.length<5){lista.textContent='Describe el documento que necesitas.';return;}
+    lista.innerHTML='⏳ Arkani está redactando tu '+({word:'documento Word',excel:'hoja de Excel',ppt:'presentación',reporte:'reporte'}[tipo]||tipo)+'... (20–90 s)';
+    try{
+        const r=await fetch('/office/generar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo,descripcion:desc})});
+        const d=await r.json();
+        if(!d.ok){lista.textContent='❌ '+(d.error||'No se pudo generar');return;}
+        await officeListar('✅ Listo: <a href="'+d.url+'" style="color:#4488ff">'+tEsc(d.archivo)+'</a><br><br>');
+    }catch(e){lista.textContent='❌ '+e;}
+}
+async function officeListar(prefijo){
+    const lista=document.getElementById('officeDocsList');
+    try{const r=await fetch('/office/lista');const d=await r.json();const docs=d.documentos||[];
+        const icono={docx:'📝',xlsx:'📊',pptx:'📽'};
+        lista.innerHTML=(prefijo||'')+(docs.length?docs.map(x=>{const ext=x.archivo.split('.').pop();
+            return '<div style="margin:3px 0">'+(icono[ext]||'📄')+' <a href="'+x.url+'" style="color:#88aaff">'+tEsc(x.archivo)+'</a> <span style="color:#555">'+x.kb+' KB</span></div>';}).join(''):'Sin documentos generados aún');
+    }catch(e){}
+}
+// SAM: antes enviaba un evento que el servidor no escuchaba (por eso no pasaba nada)
+let samEsperando=false;
+function samGenerar(){
+    const desc=document.getElementById('samDescripcion').value.trim();
+    const out=document.getElementById('samOutput');
+    if(desc.length<10){out.textContent='Describe con más detalle lo que necesitas.';return;}
+    samEsperando=true;out.textContent='🛠️ El Taller de Arkani está trabajando (1–3 min)...\n';
+    socket.emit('taller_iniciar',{pedido:desc+' (en Python)'});
+}
+socket.on('taller_evento',d=>{
+    if(!samEsperando)return;const out=document.getElementById('samOutput');
+    if(d.evento==='generando')out.textContent+='\n['+d.intento+'] escribiendo código + pruebas...';
+    else if(d.evento==='probando')out.textContent+='\n   probando en Docker...';
+    else if(d.evento==='resultado')out.textContent+='\n   '+(d.ok?'✅ pasó':'❌ '+String(d.resumen||'').split('\n')[0]);
+    else if(d.evento==='error'){out.textContent+='\n❌ '+d.mensaje;samEsperando=false;}
+});
+socket.on('taller_fin',async d=>{
+    if(!samEsperando)return;samEsperando=false;const out=document.getElementById('samOutput');
+    if(!d.ok||!d.carpeta){out.textContent+='\n\n❌ No pasó las pruebas. Pide piezas más pequeñas (ej. "lógica para rotar una pieza de tetris").';return;}
+    try{const r=await fetch('/taller/propuesta/'+encodeURIComponent(d.carpeta));const p=await r.json();
+        out.textContent=p.modulo+'\n\n# ✅ Propuesta '+d.carpeta+' — revísala y apruébala en EDITOR → Propuestas';
+    }catch(e){out.textContent+='\n✅ Propuesta lista: '+d.carpeta;}
+});
+// NEXUS-PACK: tarjeta del Almacén Fractal (proyectos y versiones)
+async function almacenCargar(){
+    const panel=document.getElementById('panelPack');if(!panel)return;
+    const cards=panel.querySelector('.mod-cards');if(!cards)return;
+    let card=document.getElementById('almacenCard');
+    if(!card){card=document.createElement('div');card.id='almacenCard';card.className='mod-card';
+        card.style.cssText='border-color:#ff880033;grid-column:span 3';cards.appendChild(card);}
+    let html='<div class="mod-card-title" style="color:#ff8800">🌀 ALMACÉN FRACTAL v3 · proyectos del equipo <button class="btn btn-sm" style="float:right;border-color:#ff8800;color:#ff8800" onclick="almacenCargar()">↻</button></div>';
+    try{const r=await fetch('/almacen/proyectos');const d=await r.json();const ps=d.proyectos||[];
+        html+=ps.length?ps.map(p=>'<div style="font-size:0.8em;margin:4px 0;color:#ccc"><b style="color:#ffaa44">'+tEsc(p.proyecto)+'</b> · v '+tEsc((p.version||'').slice(0,12))+' · '+tEsc(p.fecha||'')+' · '+tEsc(p.autor||'')+' · '+(p.versiones||0)+' versiones<br><span style="color:#888">'+tEsc(p.mensaje||'')+'</span></div>').join('')
+            :'<div style="font-size:0.8em;color:#888">Vacío. Publica un proyecto:<br><code>python3 almacen_fractal.py publicar &lt;carpeta&gt; --proyecto nombre -m "mensaje"</code></div>';
+    }catch(e){html+='<div style="color:#f55;font-size:0.8em">Almacén no disponible</div>';}
+    card.innerHTML=html;
+}
+const _switchTabF4=switchTab;
+switchTab=function(tab){_switchTabF4(tab);if(tab==='office')officeListar();if(tab==='pack')almacenCargar();};
+</script>
+
+<script>
+// ═══ FASE 5: CAMBIOS A ARCHIVOS EXISTENTES (propuesta → diff → aprobar) ═══
+const _tallerIniciarBase=tallerIniciar;
+tallerIniciar=function(){
+    const inp=document.getElementById('tallerPedido');const t=(inp.value||'').trim();
+    const m=t.match(/^(?:modifica|edita|modificar|editar):\s*([\w\-./]+\.\w+)\s*[—–\-:,]*\s*([\s\S]*)$/i);
+    if(!m){_tallerIniciarBase();return;}
+    if(m[2].trim().length<8){tLog('⚠ Formato: modifica: archivo.py — qué cambiar');return;}
+    if(tallerOcupado){tLog('⏳ El taller sigue trabajando.');return;}
+    tallerOcupado=true;const b=document.getElementById('btnTaller');b.disabled=true;b.textContent='⏳ TRABAJANDO...';
+    document.getElementById('tallerLog').textContent='━━ CAMBIO en '+m[1]+': '+m[2];
+    socket.emit('cambio_iniciar',{archivo:m[1],instruccion:m[2].trim()});
+};
+socket.on('cambio_fin',d=>{
+    tallerLiberar();
+    if(d.error){tLog('\n❌ '+d.error);return;}
+    tLog('\n'+(d.ok?'✅ Propuesta de cambio lista: ':'❌ Propuesta con errores: ')+(d.resumen||'')+((d.avisos||[]).map(a=>'\n⚠ '+a).join('')));
+    if(d.carpeta)cambioVer(d.carpeta);
+    tallerCargarPropuestas();
+});
+async function cambioVer(carpeta){
+    const r=await fetch('/taller/cambio/'+encodeURIComponent(carpeta));const d=await r.json();
+    if(d.error){tLog('❌ '+d.error);return;}
+    const inf=d.informe||{};
+    document.getElementById('codeEditor').value=d.nuevo;
+    document.getElementById('editorStatus').textContent='✏️ Cambio propuesto a '+(inf.archivo||'').split('/').pop()+' (versión nueva arriba, diferencias en la bitácora)';
+    document.getElementById('tallerLog').textContent='━━ CAMBIO: '+carpeta+'\nInstrucción: '+(inf.instruccion||'')+'\nResumen: '+(inf.resumen||'')+
+        ((inf.avisos||[]).map(a=>'\n⚠ '+a).join(''))+'\n\n━━ DIFERENCIAS (- se quita, + se agrega) ━━\n'+d.diff;
+}
+async function cambioAprobar(carpeta){
+    if(!confirm('¿Aplicar este cambio al archivo real?\n\nSe respalda el original y se hace commit en git.'))return;
+    const r=await fetch('/taller/aprobar_cambio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({carpeta})});
+    const d=await r.json();tLog('\n'+d.mensaje);document.getElementById('editorStatus').textContent=d.mensaje;tallerCargarPropuestas();
+}
+const _cargarPropBase=tallerCargarPropuestas;
+tallerCargarPropuestas=async function(){
+    await _cargarPropBase();
+    const cont=document.getElementById('tallerPropuestas');if(!cont)return;
+    try{const r=await fetch('/taller/cambios');const d=await r.json();const cs=d.cambios||[];
+        if(!cs.length)return;
+        const html=cs.map(c=>{
+            const est=c.aprobado?'<span class="ti-aprob">★ APLICADO</span>':(c.valido?'<span class="ti-ok">✔ listo</span>':'<span class="ti-fallo">✖ con errores</span>');
+            const btn=(c.valido&&!c.aprobado)?'<button style="border:1px solid #00ff88;color:#00ff88" onclick="cambioAprobar(\''+tEsc(c.carpeta)+'\')">✔ Aplicar</button>':'';
+            return '<div class="taller-item"><div class="ti-nombre">✏️ '+tEsc(c.archivo)+' <span style="color:#888">+'+c.agregadas+'/-'+c.quitadas+'</span></div>'+
+                '<div class="ti-pedido">'+tEsc((c.resumen||'').slice(0,110))+'</div>'+est+((c.avisos||[]).length?' <span class="ti-fallo">⚠ revisar</span>':'')+
+                '<div class="ti-acciones"><button style="border:1px solid #00ffff;color:#00ffff" onclick="cambioVer(\''+tEsc(c.carpeta)+'\')">👁 Ver diff</button>'+btn+'</div></div>';
+        }).join('');
+        cont.innerHTML='<div style="color:#ff8800;font-size:0.8em;margin:2px 0 4px">CAMBIOS A ARCHIVOS</div>'+html+'<div style="color:#00ffff88;font-size:0.8em;margin:8px 0 4px">MÓDULOS NUEVOS</div>'+cont.innerHTML;
+    }catch(e){}
+};
+document.getElementById('tallerPedido').placeholder='🛠️ Programa algo nuevo… o "modifica: archivo.py — qué cambiar"';
+</script>
+
+<script>
+// ═══ GESTOR DE CONVERSACIONES ═══
+let convCache=[];
+async function convRefrescar(){
+    try{const r=await fetch('/conversaciones');const d=await r.json();convCache=d.conversaciones||[];}catch(e){return;}
+    const cont=document.getElementById('sidebarConvs');if(!cont)return;cont.innerHTML='';
+    convCache.slice(0,12).forEach(c=>{
+        const div=document.createElement('div');div.className='conv-item';div.title=c.fecha||'';
+        div.innerHTML=(c.fijada?'<span class="conv-pin">📌</span>':'')+(c.aprendida?'🧠':'')+tEsc(c.titulo||c.pregunta||'...')+'<span class="conv-menu-btn">⋮</span>';
+        div.onclick=(ev)=>{if(ev.target.classList.contains('conv-menu-btn')){convMenu(ev,c);return;}convAbrir(c.id);};
+        cont.appendChild(div);
+    });
+}
+async function convAbrir(id){
+    const r=await fetch('/conversaciones/'+id);const c=await r.json();if(c.error)return;
+    switchTab('chat');addMsg('user',c.pregunta,c.fecha);addMsg('arkani',c.respuesta,c.fecha);
+}
+function convCerrarPopup(){const p=document.getElementById('convPopup');if(p)p.remove();}
+function convMenu(ev,c){
+    ev.stopPropagation();convCerrarPopup();
+    const p=document.createElement('div');p.id='convPopup';p.className='conv-popup';
+    p.style.left=Math.min(ev.clientX,window.innerWidth-210)+'px';p.style.top=ev.clientY+'px';
+    p.innerHTML='<div data-a="abrir">💬 Abrir</div><div data-a="fijar">'+(c.fijada?'📍 Desfijar':'📌 Fijar')+'</div>'+
+        '<div data-a="aprender">'+(c.aprendida?'🧹 Desaprender':'🧠 Aprender (verificada)')+'</div><div data-a="renombrar">✏️ Cambiar nombre</div><div data-a="exportar">📤 Compartir (descargar)</div>'+
+        '<div data-a="borrar" style="color:#ff6666">🗑 Borrar</div>';
+    p.onclick=async e=>{const a=e.target.dataset.a;convCerrarPopup();
+        if(a==='abrir')convAbrir(c.id);
+        if(a==='fijar'){await fetch('/conversaciones/fijar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,fijada:!c.fijada})});convRefrescar();}
+        if(a==='renombrar'){const t=prompt('Nuevo nombre:',c.titulo||'');if(t!==null){await fetch('/conversaciones/renombrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,titulo:t})});convRefrescar();}}
+        if(a==='exportar')window.location='/conversaciones/'+c.id+'/exportar';
+        if(a==='aprender'&&c.aprendida&&confirm('¿Quitar esta conversación del conocimiento verificado de Arkani?')){const r=await fetch('/conversaciones/desaprender',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id})});const d=await r.json();addMsg('system',d.mensaje||'');convRefrescar();}
+        if(a==='aprender'&&!c.aprendida&&confirm('¿Arkani debe aprender esta conversación como conocimiento VERIFICADO?\n\nSolo hazlo si la respuesta es correcta.')){const r=await fetch('/conversaciones/aprender',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id})});const d=await r.json();addMsg('system',d.mensaje||'');convRefrescar();}
+        if(a==='borrar'&&confirm('¿Borrar esta conversación?')){await fetch('/conversaciones/borrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:[c.id]})});convRefrescar();}
+    };
+    document.body.appendChild(p);
+    setTimeout(()=>document.addEventListener('click',convCerrarPopup,{once:true}),0);
+}
+async function convAbrirGestor(){
+    await convRefrescar();
+    const f=document.createElement('div');f.className='conv-modal-fondo';f.id='convGestor';
+    f.innerHTML='<div class="conv-modal"><h3>🗂 Gestionar conversaciones ('+convCache.length+')</h3><div class="lista">'+
+        (convCache.length?convCache.map(c=>'<label><input type="checkbox" value="'+c.id+'"><span>'+(c.fijada?'📌 ':'')+'<b style="color:#ddd">'+tEsc(c.titulo)+'</b><br><span style="color:#777">'+tEsc(c.fecha)+'</span></span></label>').join(''):'<div style="color:#777;padding:12px">No hay conversaciones.</div>')+
+        '</div><div class="acciones"><button onclick="convMarcar(true)">☑ Seleccionar todas</button><button onclick="convMarcar(false)">☐ Ninguna</button>'+
+        '<button onclick="convMarcarNoFijadas()">Todas menos las fijadas</button>'+
+        '<button style="border-color:#ff6666;color:#ff6666" onclick="convBorrarSel()">🗑 Borrar seleccionadas</button>'+
+        '<button style="margin-left:auto" onclick="document.getElementById(\'convGestor\').remove()">Cerrar</button></div></div>';
+    f.onclick=e=>{if(e.target===f)f.remove();};
+    document.body.appendChild(f);
+}
+function convMarcar(v){document.querySelectorAll('#convGestor input[type=checkbox]').forEach(x=>x.checked=v);}
+function convMarcarNoFijadas(){const fij=new Set(convCache.filter(c=>c.fijada).map(c=>c.id));document.querySelectorAll('#convGestor input[type=checkbox]').forEach(x=>x.checked=!fij.has(x.value));}
+async function convBorrarSel(){
+    const ids=[...document.querySelectorAll('#convGestor input[type=checkbox]:checked')].map(x=>x.value);
+    if(!ids.length){alert('No seleccionaste ninguna.');return;}
+    if(!confirm('¿Borrar '+ids.length+' conversación(es)? No se puede deshacer.'))return;
+    const r=await fetch('/conversaciones/borrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})});
+    const d=await r.json();document.getElementById('convGestor').remove();convRefrescar();
+    addMsg('system','🗑 Borradas '+(d.borradas||0)+' conversaciones.');
+}
+convRefrescar();
+</script>
+
+<script>
+// ═══ NUEVA CONVERSACIÓN ═══
+async function convNueva(){
+    try{await fetch('/conversaciones/nueva',{method:'POST'});}catch(e){}
+    document.getElementById('chatMessages').innerHTML='';switchTab('chat');
+    addMsg('system','✨ Nueva conversación: Arkani ya no usa lo anterior como contexto (no se borró nada).');
+}
+// ═══ PERSONALIZACIÓN ═══
+const PREF_MENUS={tabIntro:'Capacidades',tabHipo:'Hipocampo',tabExplorer:'Explorador',tabM2m:'M2M',tabRad:'NEXUS-RAD',tabWorld:'NEXUS-WORLD',tabSam:'SAM',tabOffice:'NEXUS-OFFICE',tabCar:'NEXUS-CAR',tabPack:'NEXUS-PACK'};
+function prefLeer(){
+    return {tono:+document.getElementById('prefTono').value, fuente:document.getElementById('prefFuente').value,
+            tamano:+document.getElementById('prefTamano').value, personalidad:document.getElementById('prefPersonalidad').value,
+            ocultos:[...document.querySelectorAll('#prefMenus input:not(:checked)')].map(x=>x.value)};
+}
+function prefAplicar(p){
+    let st=document.getElementById('prefEstilo');if(!st){st=document.createElement('style');st.id='prefEstilo';document.head.appendChild(st);}
+    const t=p.tono||0;let css='';
+    if(t)css+='body{filter:hue-rotate('+t+'deg)} img,video,canvas{filter:hue-rotate(-'+t+'deg)}';
+    if(p.fuente)css+='body,body *{font-family:'+p.fuente+' !important}';
+    st.textContent=css;
+    document.body.style.zoom=(p.tamano&&p.tamano!==100)?(p.tamano/100):'';
+    Object.keys(PREF_MENUS).forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=(p.ocultos||[]).includes(id)?'none':'';});
+}
+function prefPintar(p){
+    document.getElementById('prefTono').value=p.tono||0;document.getElementById('prefFuente').value=p.fuente||'';
+    document.getElementById('prefTamano').value=p.tamano||100;document.getElementById('prefPersonalidad').value=p.personalidad||'';
+    document.getElementById('prefMenus').innerHTML=Object.entries(PREF_MENUS).map(([id,n])=>
+        '<label><input type="checkbox" value="'+id+'" '+((p.ocultos||[]).includes(id)?'':'checked')+' onchange="prefAplicar(prefLeer())"> '+n+'</label>').join('');
+}
+async function prefGuardar(){
+    const p=prefLeer();await fetch('/preferencias',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
+    prefAplicar(p);addMsg('system','🎛️ Preferencias guardadas.');
+}
+async function prefRestablecer(){const p={};prefPintar(p);prefAplicar(p);await fetch('/preferencias',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});}
+(async()=>{let p={};try{p=await (await fetch('/preferencias')).json();}catch(e){}prefPintar(p);prefAplicar(p);})();
 </script>
 </body>
 </html>

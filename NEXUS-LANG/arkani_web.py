@@ -1032,22 +1032,28 @@ def sam_ejecutar():
 
 @app.route('/office/generar', methods=['POST'])
 def office_generar():
-    """Genera documento con Arkani"""
+    """v6: genera archivos reales (.docx / .xlsx / .pptx) con arkani_office."""
+    data = request.json or {}
     try:
-        data = request.json or {}
-        tipo        = data.get('tipo', 'word')
-        descripcion = data.get('descripcion', '').strip()
-        if not descripcion:
-            return jsonify({"ok": False, "error": "Sin descripción"})
-
-        if arkani:
-            prompt = f"crea: documento {tipo} — {descripcion}"
-            resultado = arkani.chat(prompt)
-            return jsonify({"ok": True, "resultado": resultado,
-                           "nota": "Integración python-docx/pptx/xlsx en desarrollo"})
-        return jsonify({"ok": False, "error": "Arkani no disponible"})
+        from arkani_office import generar
+        return jsonify(generar(data.get('tipo', 'word'), data.get('descripcion', '')))
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)})
+
+@app.route('/office/lista')
+def office_lista():
+    try:
+        from arkani_office import listar
+        return jsonify({"documentos": listar()})
+    except Exception as e:
+        return jsonify({"documentos": [], "error": str(e)})
+
+@app.route('/office/descargar/<nombre>')
+def office_descargar(nombre):
+    from arkani_office import SALIDA_DIR
+    if '/' in nombre or '..' in nombre:
+        return jsonify({"error": "nombre invalido"}), 400
+    return send_from_directory(str(SALIDA_DIR), nombre, as_attachment=True)
 
 
 # ═══════════════════════════════════════════════════════════
@@ -1235,9 +1241,72 @@ def on_taller_iniciar(data):
 
     socketio.start_background_task(correr)
 
+@app.route('/taller/cambios')
+def taller_cambios():
+    try:
+        from arkani_taller import listar_cambios
+        return jsonify({"cambios": [
+            {"carpeta": n, "archivo": os.path.basename(i.get("archivo", "")), "resumen": i.get("resumen"),
+             "instruccion": i.get("instruccion"), "valido": i.get("valido"), "aprobado": i.get("aprobado"),
+             "agregadas": i.get("agregadas"), "quitadas": i.get("quitadas"), "avisos": i.get("avisos", []),
+             "fecha": i.get("fecha")} for n, i in listar_cambios()[:30]]})
+    except Exception as e:
+        return jsonify({"cambios": [], "error": str(e)})
+
+@app.route('/taller/cambio/<carpeta>')
+def taller_cambio(carpeta):
+    try:
+        from arkani_taller import CAMBIOS_DIR
+        if '/' in carpeta or '..' in carpeta:
+            return jsonify({"error": "nombre invalido"}), 400
+        c = CAMBIOS_DIR / carpeta
+        return jsonify({"carpeta": carpeta, "diff": (c / "cambio.diff").read_text(encoding="utf-8"),
+                        "nuevo": (c / "nuevo").read_text(encoding="utf-8"),
+                        "informe": json.loads((c / "informe.json").read_text(encoding="utf-8"))})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 404
+
+@app.route('/taller/aprobar_cambio', methods=['POST'])
+def taller_aprobar_cambio():
+    carpeta = (request.json or {}).get('carpeta', '')
+    if not carpeta or '/' in carpeta or '..' in carpeta:
+        return jsonify({"ok": False, "mensaje": "carpeta invalida"})
+    try:
+        from arkani_taller import aprobar_cambio
+        msg = aprobar_cambio(carpeta)
+        return jsonify({"ok": msg.startswith("✅"), "mensaje": msg})
+    except Exception as e:
+        return jsonify({"ok": False, "mensaje": str(e)})
+
+@socketio.on('cambio_iniciar')
+def on_cambio_iniciar(data):
+    sid = request.sid
+    archivo = (data or {}).get('archivo', '').strip()
+    instruccion = (data or {}).get('instruccion', '').strip()
+
+    def correr():
+        if not _taller_lock.acquire(blocking=False):
+            socketio.emit('taller_evento', {'evento': 'error', 'mensaje': 'El taller esta ocupado; espera a que termine.'},
+                          room=sid, namespace='/')
+            return
+        try:
+            from arkani_taller import proponer_cambio
+            def aviso(evento, datos):
+                socketio.emit('taller_evento', {'evento': evento, **datos}, room=sid, namespace='/')
+            r = proponer_cambio(archivo, instruccion, aviso=aviso)
+            socketio.emit('cambio_fin', {'ok': r.get('ok', False), 'error': r.get('error'),
+                                         'carpeta': r.get('carpeta'), 'resumen': r.get('resumen'),
+                                         'avisos': r.get('avisos', [])}, room=sid, namespace='/')
+        except Exception as e:
+            socketio.emit('taller_evento', {'evento': 'error', 'mensaje': str(e)}, room=sid, namespace='/')
+        finally:
+            _taller_lock.release()
+
+    socketio.start_background_task(correr)
+
 MODULOS_PATH = os.path.join(BASE_DIR, "modulos.json")
 MODULOS_DEFAULT = {
-    "rad":    {"nombre": "NEXUS-RAD",    "puerto": 8090, "salud": "/pacientes/", "ruta": "/",
+    "rad":    {"nombre": "NEXUS-RAD",    "puerto": 8090, "salud": "/", "ruta": "/",
                "descripcion": "Expediente + visor DICOM. Arkani: reportes, mediciones, worklist."},
     "world":  {"nombre": "NEXUS-WORLD",  "puerto": None, "salud": "/", "ruta": "/",
                "descripcion": "Plataforma multiusuario con avatares (primos)."},
@@ -1252,14 +1321,28 @@ MODULOS_DEFAULT = {
 }
 
 def _cargar_modulos():
+    import secrets as _secrets
     if not os.path.exists(MODULOS_PATH):
         with open(MODULOS_PATH, 'w') as f:
             json.dump(MODULOS_DEFAULT, f, indent=2, ensure_ascii=False)
     try:
         with open(MODULOS_PATH) as f:
-            return json.load(f)
+            mods = json.load(f)
     except Exception:
         return MODULOS_DEFAULT
+    # Cada modulo recibe su propia llave para la API (ej. Unity de NEXUS-WORLD)
+    cambio = False
+    for m in mods.values():
+        if not m.get("api_key"):
+            m["api_key"] = _secrets.token_hex(16)
+            cambio = True
+    if mods.get("rad", {}).get("salud") == "/pacientes/":
+        mods["rad"]["salud"] = "/"
+        cambio = True
+    if cambio:
+        with open(MODULOS_PATH, 'w') as f:
+            json.dump(mods, f, indent=2, ensure_ascii=False)
+    return mods
 
 @app.route('/modulos/estado')
 def modulos_estado():
@@ -1273,9 +1356,91 @@ def modulos_estado():
                 conectado = r.status_code < 500
             except Exception:
                 conectado = False
-        salida.append({"clave": clave, **m, "conectado": conectado})
+        publico = {k: v for k, v in m.items() if k != "api_key"}   # la llave no se muestra en la web
+        salida.append({"clave": clave, **publico, "conectado": conectado})
     return jsonify({"modulos": salida})
 
+
+
+# ═══════════════════════════════════════════════════════════
+# API PARA MODULOS: NEXUS-RAD (reportes) y cualquier modulo externo (Unity, SAM, CAR...)
+# ═══════════════════════════════════════════════════════════
+def _es_local():
+    return request.remote_addr in ("127.0.0.1", "::1", "localhost")
+
+@app.route('/api/rad/ping')
+def api_rad_ping():
+    return jsonify({"ok": True, "arkani": "v6"})
+
+@app.route('/api/rad/redactar_reporte', methods=['POST'])
+def api_rad_redactar_reporte():
+    # Solo NEXUS-RAD (mismo servidor) puede pedir borradores: la sesion del
+    # medico ya se valido alla. Nadie de la red llega directo aqui.
+    if not _es_local():
+        return jsonify({"error": "solo accesible desde NEXUS-RAD en este servidor"}), 403
+    try:
+        from arkani_rad import redactar_reporte
+        return jsonify(redactar_reporte(request.json or {}))
+    except Exception as e:
+        return jsonify({"error": f"Arkani fallo al redactar: {e}"}), 500
+
+@app.after_request
+def _cors_modulos(resp):
+    # Unity WebGL y otros modulos corren en otro puerto: permitir /api/modulo/*
+    if request.path.startswith('/api/modulo/'):
+        resp.headers['Access-Control-Allow-Origin'] = '*'
+        resp.headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Arkani-Key'
+        resp.headers['Access-Control-Allow-Methods'] = 'POST, GET, OPTIONS'
+    return resp
+
+@app.route('/api/modulo/info')
+def api_modulo_info():
+    return jsonify({"arkani": "v6", "chat": "/api/modulo/chat",
+                    "modulos": list(_cargar_modulos().keys())})
+
+@app.route('/api/modulo/chat', methods=['POST', 'OPTIONS'])
+def api_modulo_chat():
+    if request.method == 'OPTIONS':
+        return ('', 204)
+    """
+    Puerta del cerebro para modulos externos (Unity de NEXUS-WORLD, SAM, CAR...).
+      POST /api/modulo/chat
+      Encabezado: X-Arkani-Key: <api_key del modulo en NEXUS-LANG/modulos.json>
+      JSON: {"modulo": "world", "mensaje": "texto del usuario", "usuario": "opcional"}
+      Respuesta: {"respuesta": "..."}
+    """
+    datos = request.json or {}
+    clave = str(datos.get("modulo", "")).lower()
+    mods = _cargar_modulos()
+    m = mods.get(clave)
+    if not m or request.headers.get("X-Arkani-Key", "") != m.get("api_key"):
+        return jsonify({"error": "modulo o llave invalidos"}), 403
+    mensaje = str(datos.get("mensaje", "")).strip()[:4000]
+    if not mensaje:
+        return jsonify({"error": "mensaje vacio"}), 400
+    try:
+        from arkani_cerebro import responder
+        texto = responder(f"[Mensaje desde el modulo {m.get('nombre', clave)}] {mensaje}", engine=None)
+        return jsonify({"respuesta": texto, "modulo": clave})
+    except Exception as e:
+        return jsonify({"error": f"Arkani no pudo responder: {e}"}), 500
+
+
+# ── ALMACEN FRACTAL v3 (sincronizacion M2M de proyectos) ──
+try:
+    from almacen_fractal import registrar_rutas as _almacen_rutas
+    _almacen_rutas(app)
+    print("🌀 Almacen fractal: rutas /almacen/* activas")
+except Exception as _e:
+    print(f"⚠️ Almacen fractal no disponible: {_e}")
+
+# ── GESTOR DE CONVERSACIONES (fijar, renombrar, borrar seleccionadas, exportar) ──
+try:
+    from arkani_conversaciones import registrar as _conv_rutas
+    if arkani:
+        _conv_rutas(app, arkani)
+except Exception as _e:
+    print(f"⚠️ Gestor de conversaciones no disponible: {_e}")
 
 if __name__ == '__main__':
     print("\n" + "=" * 50)

@@ -288,6 +288,14 @@ def reparar(texto: str) -> str:
     El resultado se vuelve a validar completo (sintaxis y fidelidad): si la
     reparacion no basta, se rechaza igual.
     """
+    # Acentos y ñ FUERA de comillas (nombres y claves: tamaño -> tamano).
+    # Lo que va entre comillas se respeta tal cual.
+    partes = re.split(r'("(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\')', texto)
+    for i in range(0, len(partes), 2):
+        sin = unicodedata.normalize("NFKD", partes[i])
+        partes[i] = "".join(c for c in sin if not unicodedata.combining(c))
+    texto = "".join(partes)
+
     # Varios conceptos raiz separados por coma -> se agrupan bajo ::conjunto
     # (::a{..},::b{..}  ->  ::conjunto{}[::a{..},::b{..}])
     prof, en_cadena, comilla, raices = 0, False, '', 1

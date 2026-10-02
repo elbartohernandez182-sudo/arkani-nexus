@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>NEXUS RAD - Epidemiologia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+body { display:flex; min-height:100vh; }
+.nx-main { flex:1; display:flex; flex-direction:column; min-width:0; }
+.nx-content { padding:22px 28px; flex:1; overflow-y:auto; max-width:1000px; margin:0 auto; width:100%; }
+
+.filtros { display:flex; gap:12px; align-items:end; margin-bottom:20px; flex-wrap:wrap; }
+.filtros .form-group label { display:block; font-size:0.78em; color: var(--ink-muted); margin-bottom:5px; }
+.filtros input {
+  background: var(--bg-surface-alt); border:1px solid var(--border-soft); color: var(--ink);
+  padding:9px 10px; border-radius: var(--radius-sm); font-family: var(--font-ui); font-size:0.88em;
+}
+.btn-action { padding:10px 16px; border-radius: var(--radius-sm); border:none; cursor:pointer; font-family: var(--font-ui); font-weight:600; font-size:0.85em; }
+.btn-buscar { background: var(--teal); color:#04211c; }
+.btn-exportar { background: var(--bg-surface-raised); color: var(--ink); border:1px solid var(--border-strong); }
+
+.resumen-total { font-size:0.9em; color: var(--ink-muted); margin-bottom:14px; }
+
+table { width:100%; border-collapse:collapse; font-size:0.88em; }
+th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--border-soft); }
+th { color: var(--ink-muted); font-size:0.78em; text-transform:uppercase; letter-spacing:0.05em; }
+td.codigo { font-family: var(--font-data); color: var(--teal); }
+td.casos { font-family: var(--font-data); text-align:right; }
+
+.aviso-formato {
+  background: var(--bg-surface-alt); border:1px solid var(--border-soft); border-radius: var(--radius-sm);
+  padding:12px 14px; font-size:0.8em; color: var(--ink-muted); margin-bottom:18px;
+}
+</style>
+</head>
+<body>
+<div class="nx-main">
+  <div class="nx-content">
+    <h2 style="color: var(--teal); font-family: var(--font-display);">Reporte Epidemiologico</h2>
+
+    <div class="aviso-formato">
+      Este reporte cuenta las consultas por codigo CIE-10 en el rango de fechas elegido.
+      No reproduce el formato oficial exacto de SUIVE/SIS (columnas por semana epidemiologica,
+      grupo de edad, etc.) porque todavia no se ha cargado esa plantilla -- sube el formato en
+      blanco que usa tu clinica para ajustarlo exacto.
+    </div>
+
+    <div class="filtros">
+      <div class="form-group"><label>Desde</label><input type="date" id="f-desde"></div>
+      <div class="form-group"><label>Hasta</label><input type="date" id="f-hasta"></div>
+      <button class="btn-action btn-buscar" onclick="cargarResumen()">Buscar</button>
+      <button class="btn-action btn-exportar" onclick="exportarCSV()">Exportar CSV</button>
+    </div>
+
+    <div class="resumen-total" id="resumen-total"></div>
+
+    <table>
+      <thead><tr><th>Codigo CIE-10</th><th>Descripcion</th><th style="text-align:right;">Casos</th></tr></thead>
+      <tbody id="cuerpo-tabla"><tr><td colspan="3">Cargando...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin;  // v6: funciona desde cualquier equipo de la red
+const TOKEN = sessionStorage.getItem('nexus_rad_token');
+if (!TOKEN) window.location.href = '/';
+
+async function authFetch(url, options = {}) {
+  options.headers = { ...(options.headers || {}), 'Authorization': `Bearer ${TOKEN}` };
+  const res = await fetch(url, options);
+  if (res.status === 401) { sessionStorage.clear(); window.location.href = '/'; }
+  return res;
+}
+
+let ultimaData = null;
+
+async function cargarResumen() {
+  const desde = document.getElementById('f-desde').value;
+  const hasta = document.getElementById('f-hasta').value;
+  const qs = new URLSearchParams();
+  if (desde) qs.set('desde', desde);
+  if (hasta) qs.set('hasta', hasta);
+
+  const res = await authFetch(`${API}/epidemiologia/resumen?${qs.toString()}`);
+  const cuerpo = document.getElementById('cuerpo-tabla');
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    cuerpo.innerHTML = `<tr><td colspan="3">Error: ${err.detail || res.status}</td></tr>`;
+    return;
+  }
+  ultimaData = await res.json();
+  document.getElementById('resumen-total').innerText =
+    `Total de consultas con diagnostico CIE-10 en el rango: ${ultimaData.total_consultas_con_diagnostico}`;
+
+  if (!ultimaData.filas.length) {
+    cuerpo.innerHTML = '<tr><td colspan="3">Sin consultas con diagnostico CIE-10 en este rango.</td></tr>';
+    return;
+  }
+  cuerpo.innerHTML = ultimaData.filas.map(f => `
+    <tr><td class="codigo">${f.codigo}</td><td>${f.descripcion || '-'}</td><td class="casos">${f.casos}</td></tr>
+  `).join('');
+}
+
+function exportarCSV() {
+  if (!ultimaData || !ultimaData.filas.length) { alert('Primero busca un rango con resultados'); return; }
+  let csv = 'codigo,descripcion,casos\n';
+  ultimaData.filas.forEach(f => {
+    csv += `${f.codigo},"${(f.descripcion || '').replace(/"/g, '""')}",${f.casos}\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `reporte_epidemiologico_${ultimaData.desde || 'inicio'}_${ultimaData.hasta || 'hoy'}.csv`;
+  a.click();
+}
+
+cargarResumen();
+</script>
+</body>
+</html>

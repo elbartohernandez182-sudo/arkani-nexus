@@ -209,13 +209,21 @@ def consultar_nexus_rad(tipo: str = "worklist") -> str:
     """
     import requests
     try:
+        token_path = NEXUS_DIR / "NEXUS-RAD" / ".arkani_token"
+        cab = {"Authorization": f"Bearer {token_path.read_text().strip()}"} if token_path.exists() else {}
         if tipo.lower().startswith("pac"):
-            datos = requests.get(f"{NEXUS_RAD_URL}/pacientes/", timeout=5).json()
+            r = requests.get(f"{NEXUS_RAD_URL}/pacientes/", headers=cab, timeout=5)
+            if r.status_code in (401, 403):
+                return "NEXUS-RAD rechazo el acceso de Arkani (token de servicio). Reinicia NEXUS-RAD."
+            datos = r.json()
             if not datos:
                 return "No hay pacientes registrados en NEXUS-RAD."
             return "Pacientes:\n" + "\n".join(
                 f"- {p.get('numero_expediente')}: {p.get('nombre')}" for p in datos[:20])
-        datos = requests.get(f"{NEXUS_RAD_URL}/pacs/worklist/", timeout=5).json()
+        r = requests.get(f"{NEXUS_RAD_URL}/pacs/worklist/", headers=cab, timeout=5)
+        if r.status_code in (401, 403):
+            return "NEXUS-RAD rechazo el acceso de Arkani (token de servicio). Reinicia NEXUS-RAD."
+        datos = r.json()
         if not datos:
             return "No hay estudios en el worklist."
         return "Worklist:\n" + "\n".join(
@@ -233,9 +241,241 @@ def listar_habilidades() -> str:
     return "\n".join(f"- {n}: {r['esquema']['function']['description']}" for n, r in regs.items())
 
 
+def proyectos_del_almacen(proyecto: str = "") -> str:
+    """Muestra los proyectos guardados en el Almacen Fractal (NEXUS-WORLD, SAM,
+    nexus_rad...) con su version actual, o el historial de versiones de uno.
+
+    Args:
+        proyecto (str): nombre del proyecto para ver su historial; vacio para ver todos
+    """
+    try:
+        from almacen_fractal import Almacen
+        alm = Almacen()
+        if proyecto:
+            hist = alm.historial(proyecto)
+            if not hist:
+                return f"No hay versiones de '{proyecto}'."
+            return "\n".join(f"{h[:12]} {p.get('fecha')} {p.get('autor')}: {p.get('mensaje', '')}"
+                             for h, p in hist[:20])
+        salida = []
+        for p in alm.proyectos():
+            h = alm.version_actual(p)
+            pr = alm.leer_nodo(h).props
+            salida.append(f"- {p}: version {h[:12]} ({pr.get('fecha')}, {pr.get('autor')}) {pr.get('mensaje', '')}")
+        return "\n".join(salida) or "El almacen fractal esta vacio."
+    except Exception as e:
+        return f"Almacen no disponible: {e}"
+
+
+def estado_sistema() -> str:
+    """Informa el estado REAL del sistema donde corre Arkani: modelo de lenguaje
+    en uso (motor), GPU y su memoria, CPU, RAM, disco y sistema operativo.
+    Usala cuando pregunten por tu modelo, tu motor, tu hardware o tus recursos."""
+    import platform, shutil as _sh, subprocess as _sp
+    import requests as _rq
+    ollama = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
+    lineas = []
+    try:
+        ver = _rq.get(f"{ollama}/api/version", timeout=3).json().get("version", "?")
+        cargados = _rq.get(f"{ollama}/api/ps", timeout=3).json().get("models", [])
+        lineas.append(f"Ollama {ver}. Modelos cargados ahora:")
+        for m in cargados:
+            tot, vram = m.get("size", 0), m.get("size_vram", 0)
+            lugar = "100% GPU" if tot and vram >= tot else f"{round(100 * vram / tot) if tot else 0}% GPU"
+            lineas.append(f"  - {m.get('name')}: {tot / 1e9:.1f} GB ({lugar}), contexto {m.get('context_length', '?')}")
+        d = _rq.post(f"{ollama}/api/show", json={"model": os.environ.get("ARKANI_MODELO", "arkani:latest")},
+                     timeout=5).json().get("details", {})
+        lineas.append(f"Motor de Arkani (arkani:latest): familia {d.get('family', '?')}, "
+                      f"{d.get('parameter_size', '?')} parametros, cuantizacion {d.get('quantization_level', '?')}")
+    except Exception as e:
+        lineas.append(f"Ollama no responde: {e}")
+    try:
+        gpus = _sp.run(["lspci"], capture_output=True, text=True, timeout=5).stdout
+        for l in gpus.splitlines():
+            if "VGA" in l or "Display" in l or "3D controller" in l:
+                lineas.append("GPU: " + l.split(": ", 1)[-1])
+    except Exception:
+        pass
+    for card in sorted(Path("/sys/class/drm").glob("card*/device/mem_info_vram_total")):
+        try:
+            total = int(card.read_text()) / 2**30
+            usado = int((card.parent / "mem_info_vram_used").read_text()) / 2**30
+            lineas.append(f"VRAM: {usado:.1f} de {total:.1f} GB en uso")
+        except Exception:
+            pass
+    try:
+        cpu = next(l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name"))
+        lineas.append(f"CPU: {cpu} ({os.cpu_count()} hilos)")
+    except Exception:
+        pass
+    try:
+        mem = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo")}
+        lineas.append(f"RAM: {(mem['MemTotal'] - mem['MemAvailable']) / 2**20:.1f} de "
+                      f"{mem['MemTotal'] / 2**20:.1f} GB en uso")
+    except Exception:
+        pass
+    try:
+        du = _sh.disk_usage(str(NEXUS_DIR))
+        lineas.append(f"Disco de NEXUS: {du.free / 1e9:.0f} GB libres de {du.total / 1e9:.0f} GB")
+    except Exception:
+        pass
+    try:
+        so = next(l.split("=", 1)[1].strip().strip('"') for l in open("/etc/os-release")
+                  if l.startswith("PRETTY_NAME"))
+    except Exception:
+        so = platform.platform()
+    lineas.append(f"Sistema: {so}, kernel {platform.release()}")
+    return "\n".join(lineas)
+
+
+def buscar_wikipedia(consulta: str) -> str:
+    """Busca en Wikipedia en espanol y devuelve el resumen de los articulos mas
+    relevantes. Usala para personas, lugares, hechos o datos especificos que no
+    sepas con seguridad, antes de responder.
+
+    Args:
+        consulta (str): lo que se busca, por ejemplo: disenadores de moda mexicanos
+    """
+    import requests as _rq
+    from urllib.parse import quote
+    cab = {"User-Agent": "ArkaniNexus/6 (asistente local)"}
+    try:
+        r = _rq.get("https://es.wikipedia.org/w/api.php", headers=cab, timeout=10,
+                    params={"action": "query", "list": "search", "srsearch": consulta,
+                            "srlimit": 3, "format": "json"})
+        titulos = [x["title"] for x in r.json().get("query", {}).get("search", [])]
+    except Exception as e:
+        return f"No pude consultar Wikipedia: {e}"
+    if not titulos:
+        return "Wikipedia no tiene resultados para eso."
+    partes = []
+    for t in titulos:
+        try:
+            d = _rq.get("https://es.wikipedia.org/api/rest_v1/page/summary/" + quote(t.replace(" ", "_")),
+                        headers=cab, timeout=10).json()
+            partes.append(f"[{t}] {d.get('extract', '')[:800]}")
+        except Exception:
+            continue
+    return "\n\n".join(partes) or "No pude leer los articulos."
+
+
+def _buscar_duckduckgo(consulta: str, n: int = 4) -> list:
+    """[(titulo, url, resumen)] desde DuckDuckGo (version HTML, sin API)."""
+    import re as _re, html as _html
+    import requests as _rq
+    from urllib.parse import unquote, urlparse, parse_qs
+    try:
+        r = _rq.post("https://html.duckduckgo.com/html/", data={"q": consulta, "kl": "mx-es"},
+                     headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) ArkaniNexus/6"}, timeout=12)
+        pagina = r.text
+    except Exception:
+        return []
+    salida = []
+    patron = _re.compile(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>.*?class="result__snippet"[^>]*>(.*?)</a>',
+                         _re.S)
+    for href, titulo, resumen in patron.findall(pagina):
+        if "uddg=" in href:
+            href = unquote(parse_qs(urlparse(href).query).get("uddg", [href])[0])
+        limpio = lambda t: _html.unescape(_re.sub(r"<[^>]+>", "", t)).strip()
+        if href.startswith("http") and "duckduckgo.com" not in href:
+            salida.append((limpio(titulo), href, limpio(resumen)))
+        if len(salida) >= n:
+            break
+    return salida
+
+
+def buscar_fuentes(consulta: str):
+    """Consulta Wikipedia y DuckDuckGo. Devuelve (texto_para_el_modelo, [(titulo, url)])."""
+    from urllib.parse import quote
+    import requests as _rq
+    cab = {"User-Agent": "ArkaniNexus/6 (asistente local)"}
+    textos, fuentes = [], []
+    try:
+        r = _rq.get("https://es.wikipedia.org/w/api.php", headers=cab, timeout=10,
+                    params={"action": "query", "list": "search", "srsearch": consulta,
+                            "srlimit": 2, "format": "json"})
+        for x in r.json().get("query", {}).get("search", []):
+            t = x["title"]
+            d = _rq.get("https://es.wikipedia.org/api/rest_v1/page/summary/" + quote(t.replace(" ", "_")),
+                        headers=cab, timeout=10).json()
+            if d.get("extract"):
+                url = d.get("content_urls", {}).get("desktop", {}).get("page",
+                      "https://es.wikipedia.org/wiki/" + quote(t.replace(" ", "_")))
+                fuentes.append((f"Wikipedia: {t}", url))
+                textos.append(f"[{len(fuentes)}] {t} (Wikipedia): {d['extract'][:700]}")
+    except Exception:
+        pass
+    for titulo, url, resumen in _buscar_duckduckgo(consulta):
+        fuentes.append((titulo[:80], url))
+        textos.append(f"[{len(fuentes)}] {titulo} ({url}): {resumen[:400]}")
+    return "\n\n".join(textos), fuentes
+
+
+FUENTES_RADIOLOGIA = ["radiopaedia.org", "radiologyassistant.nl", "epos.myesr.org", "seram.es"]
+
+
+def buscar_fuentes_medicas(consulta: str):
+    """Radiopaedia, Radiology Assistant, EPOS (ESR) y SERAM primero; Wikipedia como apoyo.
+    Devuelve (texto_para_el_modelo, [(titulo, url)])."""
+    textos, fuentes, vistos = [], [], set()
+    for sitio in FUENTES_RADIOLOGIA:
+        for titulo, url, resumen in _buscar_duckduckgo(f"{consulta} site:{sitio}", n=2):
+            if url in vistos:
+                continue
+            vistos.add(url)
+            fuentes.append((titulo[:80], url))
+            textos.append(f"[{len(fuentes)}] {titulo} ({url}): {resumen[:450]}")
+    t2, f2 = buscar_fuentes(consulta)
+    for (titulo, url), bloque in zip(f2, t2.split("\n\n") if t2 else []):
+        if url not in vistos and len(fuentes) < 8:
+            fuentes.append((titulo, url))
+            textos.append(f"[{len(fuentes)}] " + bloque.split("] ", 1)[-1])
+    return "\n\n".join(textos), fuentes
+
+
+def buscar_web(consulta: str) -> str:
+    """Busca en VARIAS fuentes (Wikipedia y DuckDuckGo) y devuelve resultados
+    numerados con su enlace. Usala para personas, hechos, datos especificos o
+    temas actuales; compara las fuentes antes de responder y cita los numeros.
+
+    Args:
+        consulta (str): lo que se busca
+    """
+    texto, fuentes = buscar_fuentes(consulta)
+    return texto or "No encontre resultados en las fuentes consultadas."
+
+
+def lo_aprendido(dias: int = 7) -> str:
+    """Lista lo que Arkani aprendio como conocimiento VERIFICADO (conversaciones
+    que el Constructor marco con Aprender) y el tamano de su memoria. Usala si
+    preguntan que has aprendido, que sabes de nuevo o que te ensenaron.
+
+    Args:
+        dias (int): cuantos dias hacia atras revisar (por defecto 7)
+    """
+    from datetime import datetime, timedelta
+    try:
+        from digestion_fractal import memoria
+        col = memoria()
+        d = col.get(where={"fuente": "conversacion_aprobada"}, include=["documents", "metadatas"])
+        limite = (datetime.now() - timedelta(days=int(dias))).isoformat()
+        filas = [(m.get("fecha", ""), doc) for doc, m in zip(d["documents"], d["metadatas"])
+                 if m.get("fecha", "") >= limite]
+        filas.sort(reverse=True)
+        lineas = [f"Memoria fractal: {col.count()} conceptos en total."]
+        if filas:
+            lineas.append(f"Conocimiento verificado por el Constructor (ultimos {dias} dias):")
+            lineas += [f"- [{f[:16]}] " + doc.splitlines()[0].replace("PREGUNTA: ", "")[:150] for f, doc in filas[:20]]
+        else:
+            lineas.append(f"No hay conocimiento verificado nuevo en los ultimos {dias} dias.")
+        return "\n".join(lineas)
+    except Exception as e:
+        return f"No pude revisar la memoria: {e}"
+
+
 HERRAMIENTAS = {f.__name__: f for f in
                 (buscar_memoria, leer_archivo, listar_archivos, consultar_nexus_rad,
-                 listar_habilidades)}
+                 listar_habilidades, proyectos_del_almacen, estado_sistema, buscar_wikipedia, buscar_web, lo_aprendido)}
 
 
 # ─────────────────────────────────────────────────────────────────────────────

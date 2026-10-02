@@ -1,0 +1,20 @@
+NEXUS-PACK v3 — Fractalizador de archivos (tipo WinRAR) · Protocolo Wardenclyffe
+==============================================================================
+QUÉ HACE
+  - Deduplicación fractal: corta los archivos por CONTENIDO; lo repetido se guarda una sola vez.
+  - Compresión LZMA por bloque (más fuerte que zip).
+  - Contraseña opcional con cifrado AES-256-GCM real (sin ella no se ve ni la lista de archivos).
+  - Verificación bit a bit al extraer; detecta archivos dañados.
+  - Calibración honesta: textos, código y archivos parecidos se reducen mucho; fotos, videos, MP3
+    y modelos de IA casi no se reducen (ya vienen comprimidos o son "ruido").
+
+LINUX (en el servidor), una vez:
+  sudo apt install -y python3-tk
+  pip install cryptography        (dentro del venv de Arkani ya está)
+VENTANA:   python3 nexus_pack_gui.py
+TERMINAL:  python3 nexus_pack.py comprimir carpeta -o salida.nxf3 [-p CONTRASEÑA]
+           python3 nexus_pack.py extraer salida.nxf3 -d destino [-p CONTRASEÑA]
+           python3 nexus_pack.py listar salida.nxf3      ·   python3 nexus_pack.py verificar salida.nxf3
+
+WINDOWS (.exe para tus primos o usuarios):
+  En una PC con Windows y Python: doble clic en crear_exe.bat → dist\NEXUS-PACK.exe

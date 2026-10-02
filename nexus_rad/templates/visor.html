@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>NEXUS RAD - Visor DICOM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+body { background:#000; color: var(--ink); font-family: var(--font-ui); margin:0; height:100vh; overflow:hidden; user-select:none; }
+.topbar { background: var(--bg-surface); padding:8px 18px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-soft); height:34px; }
+.topbar a { color: var(--teal); text-decoration:none; font-size:0.85em; font-weight:600; }
+.info { font-size:0.82em; color: var(--ink-muted); font-family: var(--font-data); }
+
+.toolbar { background: var(--bg-surface); padding:6px 12px; display:flex; flex-wrap:wrap; gap:2px; border-bottom:1px solid var(--border-soft); align-items:center; row-gap:4px; }
+.tool-btn {
+  background:transparent; color: var(--ink-faint); border:1px solid transparent; padding:6px 10px;
+  border-radius: var(--radius-sm); cursor:pointer; font-size:0.72em; display:flex; flex-direction:column;
+  align-items:center; gap:3px; min-width:56px; font-family: var(--font-ui);
+}
+.tool-btn:hover { background: var(--bg-surface-alt); color: var(--ink); }
+.tool-btn.activa { background: var(--teal-dim); color: var(--teal); border-color: var(--teal); }
+.tool-btn .icono { width:18px; height:18px; }
+.separador { width:1px; height:28px; background: var(--border-soft); margin:0 6px; flex-shrink:0; }
+
+.cuerpo-visor { display:flex; height: calc(100vh - 178px); }
+
+.menu-diseno-wrap { position:relative; }
+.menu-diseno {
+  display:none; position:absolute; top:100%; left:0; margin-top:4px; z-index:200;
+  background: var(--bg-surface-raised, var(--bg-surface)); border:1px solid var(--border-soft);
+  border-radius: var(--radius-sm); box-shadow: var(--shadow-panel); padding:10px; text-align:center;
+}
+.menu-diseno.abierto { display:block; }
+.grid-diseno { display:grid; grid-template-columns: repeat(4, 22px); grid-template-rows: repeat(4, 22px); gap:3px; }
+.grid-celda { width:22px; height:22px; background: var(--bg-surface-alt); border:1px solid var(--border-soft); border-radius:3px; cursor:pointer; }
+.grid-celda.resaltada { background: var(--teal-dim); border-color: var(--teal); }
+.grid-diseno-label { margin-top:8px; font-size:0.75em; color: var(--ink-faint); font-family: var(--font-ui); }
+
+.viewport-grid { display:none; flex:1; height:100%; gap:2px; background: var(--border-soft); }
+
+.nav-lateral {
+  display:none; position:absolute; top:8px; right:8px; bottom:8px; width:14px; z-index:20;
+}
+.nav-lateral-riel {
+  position:absolute; top:0; bottom:0; left:5px; width:4px; background: rgba(255,255,255,0.12); border-radius:2px;
+}
+.nav-lateral-thumb {
+  position:absolute; left:0; width:14px; min-height:14px; background: var(--teal); border-radius:4px;
+  cursor:ns-resize; box-shadow:0 0 4px rgba(0,0,0,0.5);
+}
+.nav-lateral-thumb:hover { background: var(--ink); }
+.pane-triple {
+  position:relative; display:flex; align-items:center; justify-content:center;
+  overflow:hidden; background:#000; cursor: ns-resize;
+}
+.pane-triple.drag-over { outline: 3px dashed var(--teal); outline-offset: -3px; }
+.nav-lateral-panel { display:none; position:absolute; top:6px; right:6px; bottom:6px; width:10px; z-index:15; }
+.pane-triple img { max-width:100%; max-height:100%; user-select:none; -webkit-user-drag:none; }
+.pane-triple-label {
+  position:absolute; top:6px; left:8px; font-size:0.72em; color: var(--teal); font-family: var(--font-ui);
+  background: rgba(0,0,0,0.5); padding:2px 7px; border-radius: var(--radius-sm); z-index:5; cursor:pointer;
+}
+.pane-triple-label:hover { color: var(--ink); }
+
+.panel-planos {
+  width:92px; flex-shrink:0; background: var(--bg-surface); border-right:1px solid var(--border-soft);
+  display:flex; flex-direction:column; align-items:center; padding:10px 0; gap:8px; overflow-y:auto;
+}
+.panel-planos-titulo { font-size:0.65em; text-transform:uppercase; letter-spacing:0.08em; color: var(--ink-faint); margin-bottom:4px; }
+.miniatura-plano {
+  width:72px; padding:6px 4px 8px; background: var(--bg-surface-alt); border:1px solid var(--border-soft);
+  border-radius: var(--radius-sm); color: var(--ink-faint); cursor:pointer; display:flex; flex-direction:column;
+  align-items:center; gap:5px; font-size:0.68em; font-family: var(--font-ui);
+}
+.miniatura-plano svg { width:22px; height:22px; }
+.miniatura-img {
+  width:60px; height:60px; object-fit:cover; border-radius:3px; background:#000;
+  border:1px solid var(--border-soft);
+}
+.miniatura-plano:hover { background: var(--bg-surface-raised); color: var(--ink); }
+.miniatura-plano.activa { background: var(--teal-dim); color: var(--teal); border-color: var(--teal); }
+.miniatura-plano.activa .miniatura-img { border-color: var(--teal); }
+.badge-cantidad {
+  position:absolute; top:4px; right:4px; background: rgba(0,0,0,0.65); color: var(--ink);
+  font-size:0.62em; padding:1px 5px; border-radius:8px; line-height:1.4;
+}
+.miniatura-plano { position:relative; }
+
+.viewport { flex:1; height:100%; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; cursor:grab; background:#000; }
+.viewport.modo-medicion { cursor:crosshair; }
+.viewport:active { cursor:grabbing; }
+.viewport.modo-medicion:active { cursor:crosshair; }
+.capa-imagen { position:relative; }
+#imgCorte, #canvasMedidas { display:block; user-select:none; -webkit-user-drag:none; position:absolute; top:0; left:0; transform-origin: 0 0; }
+#canvasMedidas { pointer-events:auto; }
+
+.controles { background: var(--bg-surface); padding:10px 18px; border-top:1px solid var(--border-soft); display:flex; gap:22px; align-items:center; flex-wrap:wrap; height:44px; }
+.grupo { display:flex; align-items:center; gap:8px; font-size:0.8em; color: var(--ink-muted); }
+input[type=range] { width:120px; accent-color: var(--teal); }
+.btn { background: var(--bg-surface-alt); color: var(--teal); border:1px solid var(--border-soft); padding:5px 11px; border-radius: var(--radius-sm); cursor:pointer; font-size:0.8em; font-family: var(--font-ui); }
+.btn:hover { background: var(--bg-surface-raised); }
+.loading { color: var(--ink-muted); text-align:center; padding:40px; position:absolute; }
+#lblCorte, #lblZoom, #lblWC, #lblWW { font-family: var(--font-data); }
+
+.resultado-medicion {
+  position:fixed; bottom:64px; right:20px; background: var(--bg-surface); border:1px solid var(--teal);
+  border-radius: var(--radius); padding:12px 16px; font-size:0.8em; max-width:270px; display:none;
+  font-family: var(--font-data); box-shadow: var(--shadow-panel); z-index:150;
+}
+.resultado-medicion strong { color: var(--teal); font-family: var(--font-ui); }
+
+.ayuda-puntos {
+  position:fixed; top:100px; left:50%; transform:translateX(-50%); background: var(--bg-surface);
+  border:1px solid var(--amber); color: var(--amber); padding:8px 16px; border-radius: var(--radius-sm);
+  font-size:0.82em; display:none; z-index:150;
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="expediente.html">&larr; Volver al expediente</a>
+  <div class="info" id="info-estudio">Cargando estudio...</div>
+  <div></div>
+</div>
+
+<div class="toolbar">
+  <button class="tool-btn activa" id="tool-ninguna" onclick="cambiarHerramienta('ninguna')">
+    <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 11V4a1.5 1.5 0 0 1 3 0v6M11 10V2.5a1.5 1.5 0 0 1 3 0V10M14 10.5V4a1.5 1.5 0 0 1 3 0v8M8 11l-1.5-1.5a1.5 1.5 0 0 0-2 2.2L9 17a5 5 0 0 0 4 2h2a5 5 0 0 0 5-5v-3.5"/></svg>
+    <span>Mover</span>
+  </button>
+
+  <div class="separador"></div>
+
+  <button class="tool-btn" id="tool-distancia" onclick="cambiarHerramienta('distancia')">
+    <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 16 16 4M4 16l3-3M8 12l3-3M12 8l3-3"/></svg>
+    <span>Distancia</span>
+  </button>
+  <button class="tool-btn" id="tool-sonda" onclick="cambiarHerramienta('sonda')">
+    <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+    <span>Sonda HU</span>
+  </button>
+  <button class="tool-btn" id="tool-angulo" onclick="cambiarHerramienta('angulo')">
+    <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20 20 20 4 4Z"/></svg>
+    <span>Angulo</span>
+  </button>
+  <button class="tool-btn" id="tool-cobb" onclick="cambiarHerramienta('cobb')">
+    <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h8M13 18h8M8 6l8 12"/></svg>
+    <span>Cobb</span>
+  </button>
+  <button class="tool-btn" id="tool-elipse" onclick="cambiarHerramienta('elipse')">
+    <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="12" rx="9" ry="6"/></svg>
+    <span>Elipse HU</span>
+  </button>
+  <button class="tool-btn" id="tool-rectangulo" onclick="cambiarHerramienta('rectangulo')">
+    <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>
+    <span>Rect. HU</span>
+  </button>
+
+  <div class="separador"></div>
+
+  <button class="tool-btn" onclick="rotarImagen()">
+    <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v5h-5"/></svg>
+    <span>Rotar</span>
+  </button>
+  <button class="tool-btn" onclick="voltearHorizontal()">
+    <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v18M6 8l-3 4 3 4M18 8l3 4-3 4"/></svg>
+    <span>Voltear H</span>
+  </button>
+  <button class="tool-btn" onclick="voltearVertical()">
+    <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 12h18M8 6l4-3 4 3M8 18l4 3 4-3"/></svg>
+    <span>Voltear V</span>
+  </button>
+  <button class="tool-btn" onclick="invertirColor()">
+    <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
+    <span>Invertir</span>
+  </button>
+
+  <div class="separador"></div>
+
+  <button class="tool-btn" onclick="aplicarPreset('craneo')"><span style="font-size:1.1em;">30/100</span><span>Craneo</span></button>
+  <button class="tool-btn" onclick="aplicarPreset('abdomen')"><span style="font-size:1.1em;">40/400</span><span>Abdomen</span></button>
+  <button class="tool-btn" onclick="aplicarPreset('pulmon')"><span style="font-size:1.1em;">-600/1500</span><span>Pulmon</span></button>
+  <button class="tool-btn" onclick="aplicarPreset('hueso')"><span style="font-size:1.1em;">400/1800</span><span>Hueso</span></button>
+
+  <div class="separador"></div>
+
+  <div class="separador"></div>
+
+  <div class="menu-diseno-wrap">
+    <button class="tool-btn" id="btn-diseno" onclick="toggleMenuDiseno()">
+      <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+      <span>Diseño</span>
+    </button>
+    <div class="menu-diseno" id="menuDiseno">
+      <div class="grid-diseno" id="gridDiseno"></div>
+      <div class="grid-diseno-label" id="gridDisenoLabel">1 x 1</div>
+    </div>
+  </div>
+
+  <button class="tool-btn" onclick="limpiarMediciones()">
+    <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+    <span>Limpiar</span>
+  </button>
+</div>
+
+<div class="cuerpo-visor">
+  <div class="panel-planos">
+    <div class="panel-planos-titulo">Vistas</div>
+    <button class="miniatura-plano activa" id="plano-axial" draggable="true" onclick="cambiarPlano('axial')">
+      <img class="miniatura-img" id="thumb-axial" alt="Axial" draggable="false">
+      <span>Axial</span>
+    </button>
+    <button class="miniatura-plano" id="plano-coronal" draggable="true" onclick="cambiarPlano('coronal')">
+      <img class="miniatura-img" id="thumb-coronal" alt="Coronal" draggable="false">
+      <span>Coronal</span>
+    </button>
+    <button class="miniatura-plano" id="plano-sagital" draggable="true" onclick="cambiarPlano('sagital')">
+      <img class="miniatura-img" id="thumb-sagital" alt="Sagital" draggable="false">
+      <span>Sagital</span>
+    </button>
+    <button class="miniatura-plano" id="plano-3d" draggable="true" onclick="cambiarPlano('3d')">
+      <img class="miniatura-img" id="thumb-3d" alt="3D" draggable="false">
+      <span>3D (MIP)</span>
+    </button>
+
+    <div class="panel-planos-titulo" style="margin-top:10px;">Secuencias</div>
+    <div id="panelSeries"></div>
+  </div>
+
+  <div class="viewport" id="viewport">
+    <div class="loading" id="loading">Cargando corte...</div>
+    <div class="capa-imagen" id="capaImagen">
+      <img id="imgCorte" style="display:none;" draggable="false">
+      <canvas id="canvasMedidas" style="display:none;"></canvas>
+    </div>
+    <div class="nav-lateral" id="navLateral">
+      <div class="nav-lateral-riel"></div>
+      <div class="nav-lateral-thumb" id="navLateralThumb"></div>
+    </div>
+  </div>
+
+  <div class="viewport-grid" id="viewportGrid"></div>
+</div>
+
+
+<div class="ayuda-puntos" id="ayudaPuntos"></div>
+
+<div class="controles">
+  <div class="grupo">
+    <label>Corte:</label>
+    <input type="range" id="sliderCorte" min="0" max="0" value="0">
+    <span id="lblCorte">0 / 0</span>
+  </div>
+  <div class="grupo">
+    <label>Zoom:</label>
+    <button class="btn" onclick="cambiarZoom(-0.2)">-</button>
+    <span id="lblZoom">100%</span>
+    <button class="btn" onclick="cambiarZoom(0.2)">+</button>
+    <button class="btn" onclick="resetVista()">Reset</button>
+  </div>
+  <div class="grupo">
+    <label>Nivel (WC):</label>
+    <input type="range" id="sliderWC" min="-1000" max="3000" value="40">
+    <span id="lblWC">40</span>
+  </div>
+  <div class="grupo">
+    <label>Ventana (WW):</label>
+    <input type="range" id="sliderWW" min="1" max="4000" value="400">
+    <span id="lblWW">400</span>
+  </div>
+</div>
+
+<div class="resultado-medicion" id="resultadoMedicion"></div>
+
+<script>
+const API = window.location.origin;  // v6: funciona desde cualquier equipo de la red
+const TOKEN = sessionStorage.getItem('nexus_rad_token');
+const params = new URLSearchParams(window.location.search);
+const ESTUDIO_ID = params.get('id');
+
+let numCortes = 0, corteActual = 0;
+let planoActual = 'axial';
+let numCortesPorPlano = { axial: 0, coronal: 0, sagital: 0 };
+let zoom = 1, panX = 0, panY = 0, rotacion = 0, flipH = 1, flipV = 1, invertido = false;
+let zoomManual = false;  // true en cuanto el usuario toca +/-/rueda -- mientras tanto, cada corte se autoajusta a la ventana
+let arrastrando = false, inicioX = 0, inicioY = 0;
+let herramienta = 'ninguna';
+let midiendoDrag = false, dragX0 = 0, dragY0 = 0;
+let puntosClick = [];  // para angulo (3) y cobb (4)
+let arrastrandoHandle = null;   // { medicion, indice }
+let arrastrandoCuerpo = null;   // { medicion, inicioMouse, puntosOriginales }
+let arrastrandoEtiqueta = null; // { medicion, inicioMouse, offsetOriginal } -- mover solo el texto/valor
+let medicionSeleccionada = null;  // ultima medicion tocada -- se borra con Supr/Backspace o click derecho
+const RADIO_HANDLE = 9;
+
+function claveMedicion() { return `${planoActual}-${corteActual}`; }
+let medicionesPorCorte = {};
+
+const PUNTOS_REQUERIDOS = { angulo: 3, cobb: 4, sonda: 1 };
+
+if (!TOKEN) { window.location.href = '/'; }
+if (!ESTUDIO_ID) { document.getElementById('info-estudio').innerText = 'Falta el id del estudio (?id=)'; }
+
+async function authFetch(url) {
+  const res = await fetch(url, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+  if (res.status === 401) { alert('Sesion expirada'); window.location.href = '/'; throw new Error('sesion'); }
+  return res;
+}
+
+async function iniciar() {
+  const res = await authFetch(`${API}/pacs/estudios/${ESTUDIO_ID}/visor/info`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({detail: 'Error'}));
+    document.getElementById('loading').innerText = 'No se pudo cargar el estudio: ' + (err.detail || res.status);
+    return;
+  }
+  const info = await res.json();
+  if (info.error) {
+    let msg = 'Error: ' + info.error;
+    if (info.detalle_tecnico) msg += '\n\nDetalle tecnico: ' + info.detalle_tecnico;
+    document.getElementById('loading').innerText = msg;
+    document.getElementById('loading').style.whiteSpace = 'pre-line';
+    return;
+  }
+  numCortes = info.num_cortes || 1;
+
+  document.getElementById('info-estudio').innerText =
+    `${info.modalidad_registrada || ''} - ${info.descripcion_registrada || ''} - ${numCortes} cortes`;
+  document.getElementById('sliderCorte').max = numCortes - 1;
+
+  if (info.window_center_default != null) {
+    document.getElementById('sliderWC').value = info.window_center_default;
+    document.getElementById('lblWC').innerText = info.window_center_default;
+  }
+  if (info.window_width_default != null) {
+    document.getElementById('sliderWW').value = info.window_width_default;
+    document.getElementById('lblWW').innerText = info.window_width_default;
+  }
+  numCortesPorPlano.axial = numCortes;
+
+  try {
+    const resPlanos = await authFetch(`${API}/pacs/estudios/${ESTUDIO_ID}/visor/planos_info`);
+    if (resPlanos.ok) {
+      const infoPlanos = await resPlanos.json();
+      numCortesPorPlano = {
+        axial: infoPlanos.axial.num_cortes,
+        coronal: infoPlanos.coronal.num_cortes,
+        sagital: infoPlanos.sagital.num_cortes,
+      };
+    }
+  } catch (e) { console.error('No se pudieron cargar los planos coronal/sagital:', e); }
+
+  cargarMiniaturas();
+  cargarListaSeries();
+  cargarCorte(0);
+}
+
+async function cargarMiniaturas() {
+  for (const p of ['axial', 'coronal', 'sagital', '3d']) {
+    try {
+      const res = await authFetch(`${API}/pacs/estudios/${ESTUDIO_ID}/visor/miniatura/${p}`);
+      if (res.ok) {
+        const blob = await res.blob();
+        document.getElementById('thumb-' + p).src = URL.createObjectURL(blob);
+      }
+    } catch (e) { console.error('No se pudo cargar la miniatura de', p, e); }
+  }
+}
+
+let seriesEstudio = [];
+
+['axial', 'coronal', 'sagital', '3d'].forEach(p => {
+  const btn = document.getElementById('plano-' + p);
+  btn.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', p));
+});
+
+async function cargarListaSeries() {
+  try {
+    const res = await authFetch(`${API}/pacs/estudios/${ESTUDIO_ID}/visor/series`);
+    if (!res.ok) return;
+    seriesEstudio = await res.json();
+    const cont = document.getElementById('panelSeries');
+    cont.innerHTML = '';
+    seriesEstudio.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'miniatura-plano';
+      btn.dataset.serieUid = s.serie_uid;
+      btn.title = s.descripcion;
+      btn.draggable = true;
+      btn.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', 'serie:' + s.serie_uid));
+      btn.innerHTML = `<img class="miniatura-img" id="thumb-serie-${idx}" alt="${s.descripcion}" draggable="false"><span>${s.descripcion}</span><span class="badge-cantidad">${s.cantidad}</span>`;
+      btn.onclick = () => activarSerie(s);
+      cont.appendChild(btn);
+      cargarMiniaturaSerie(s.serie_uid, idx);
+    });
+  } catch (e) { console.error('No se pudo cargar la lista de series', e); }
+}
+
+async function cargarMiniaturaSerie(uid, idx) {
+  try {
+    const res = await authFetch(`${API}/pacs/estudios/${ESTUDIO_ID}/visor/serie/${uid}/miniatura`);
+    if (res.ok) {
+      const blob = await res.blob();
+      const img = document.getElementById('thumb-serie-' + idx);
+      if (img) img.src = URL.createObjectURL(blob);
+    }
+  } catch (e) { console.error('No se pudo cargar miniatura de serie', uid, e); }
+}
+
+function activarSerie(s) {
+  zoomManual = false;
+  if (modoLayout !== '1x1') cambiarLayout(1, 1);
+  modoVisor = 'serie';
+  serieActual = { uid: s.serie_uid, cantidad: s.cantidad, indice: Math.floor(s.cantidad / 2) };
+
+  document.querySelectorAll('.panel-planos .miniatura-plano').forEach(b => b.classList.remove('activa'));
+  const btnSerie = document.querySelector(`.miniatura-plano[data-serie-uid="${s.serie_uid}"]`);
+  if (btnSerie) btnSerie.classList.add('activa');
+
+  // Las mediciones sobre el stack nativo de una serie (fuera del MPR)
+  // todavia no estan conectadas -- se deshabilitan aqui, igual que ya
+  // se hace para 3D.
+  const herramientasMedicion = ['tool-distancia', 'tool-sonda', 'tool-angulo', 'tool-cobb', 'tool-elipse', 'tool-rectangulo'];
+  herramientasMedicion.forEach(id => {
+    const btn = document.getElementById(id);
+    btn.disabled = true; btn.style.opacity = '0.35'; btn.style.cursor = 'not-allowed';
+  });
+  if (herramienta !== 'ninguna') cambiarHerramienta('ninguna');
+
+  numCortes = serieActual.cantidad;
+  const sliderCorte = document.getElementById('sliderCorte');
+  sliderCorte.max = numCortes - 1;
+  sliderCorte.disabled = false;
+
+  cargarCorte(serieActual.indice);
+}
+let modoVisor = 'mpr'; // 'mpr' (Axial/Coronal/Sagital/3D reconstruidos) o 'serie' (stack nativo real)
+let serieActual = null; // { uid, cantidad, indice }
+const ROTACION_PLANOS_DEFECTO = ['axial', 'coronal', 'sagital'];
+const CICLO_PLANOS_PANEL = ['axial', 'coronal', 'sagital', '3d'];
+const ETIQUETA_PLANO = { axial: 'Axial', coronal: 'Coronal', sagital: 'Sagital', '3d': '3D (MIP)' };
+let panelesLayout = []; // [{ plano, corte }] -- uno por panel, en modo de grid
+
+function toggleMenuDiseno() {
+  document.getElementById('menuDiseno').classList.toggle('abierto');
+}
+document.addEventListener('click', (e) => {
+  const wrap = document.querySelector('.menu-diseno-wrap');
+  if (wrap && !wrap.contains(e.target)) document.getElementById('menuDiseno').classList.remove('abierto');
+});
+
+function construirGridDiseno() {
+  const cont = document.getElementById('gridDiseno');
+  const MAX_FILAS = 4, MAX_COLS = 4;
+  for (let f = 0; f < MAX_FILAS; f++) {
+    for (let c = 0; c < MAX_COLS; c++) {
+      const celda = document.createElement('div');
+      celda.className = 'grid-celda';
+      celda.dataset.fila = f;
+      celda.dataset.col = c;
+      celda.addEventListener('mouseenter', () => resaltarGridDiseno(f, c));
+      celda.addEventListener('click', () => cambiarLayout(f + 1, c + 1));
+      cont.appendChild(celda);
+    }
+  }
+  document.getElementById('gridDiseno').addEventListener('mouseleave', () => resaltarGridDiseno(0, 0));
+}
+function resaltarGridDiseno(filaMax, colMax) {
+  document.querySelectorAll('#gridDiseno .grid-celda').forEach(cel => {
+    const f = +cel.dataset.fila, c = +cel.dataset.col;
+    cel.classList.toggle('resaltada', f <= filaMax && c <= colMax);
+  });
+  document.getElementById('gridDisenoLabel').innerText = `${filaMax + 1} x ${colMax + 1}`;
+}
+construirGridDiseno();
+
+function etiquetaPanel(pnl) {
+  if (pnl.plano.startsWith('serie:')) {
+    const uid = pnl.plano.slice(6);
+    const s = seriesEstudio.find(x => x.serie_uid === uid);
+    return s ? s.descripcion : 'Serie';
+  }
+  return ETIQUETA_PLANO[pnl.plano];
+}
+
+function totalCortesPanel(pnl) {
+  if (pnl.plano === '3d') return 1;
+  if (pnl.plano.startsWith('serie:')) {
+    const uid = pnl.plano.slice(6);
+    const s = seriesEstudio.find(x => x.serie_uid === uid);
+    return s ? s.cantidad : 1;
+  }
+  return numCortesPorPlano[pnl.plano] || 1;
+}
+
+function cambiarLayout(filas, columnas) {
+  document.getElementById('menuDiseno').classList.remove('abierto');
+  const herramientasMedicion = ['tool-distancia', 'tool-sonda', 'tool-angulo', 'tool-cobb', 'tool-elipse', 'tool-rectangulo'];
+
+  if (filas === 1 && columnas === 1) {
+    modoLayout = '1x1';
+    document.getElementById('viewportGrid').style.display = 'none';
+    document.getElementById('viewport').style.display = 'flex';
+    if (planoActual !== '3d') {
+      herramientasMedicion.forEach(id => {
+        const btn = document.getElementById(id);
+        btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer';
+      });
+    }
+    return;
+  }
+
+  modoLayout = `${filas}x${columnas}`;
+  document.getElementById('viewport').style.display = 'none';
+  const grid = document.getElementById('viewportGrid');
+  grid.style.display = 'grid';
+  grid.style.gridTemplateColumns = `repeat(${columnas}, 1fr)`;
+  grid.style.gridTemplateRows = `repeat(${filas}, 1fr)`;
+  grid.innerHTML = '';
+
+  // Las mediciones y el panel de una sola vista no aplican en el layout
+  // de multiples paneles -- se deshabilitan igual que en coronal/sagital.
+  herramientasMedicion.forEach(id => {
+    const btn = document.getElementById(id);
+    btn.disabled = true; btn.style.opacity = '0.35'; btn.style.cursor = 'not-allowed';
+  });
+  if (herramienta !== 'ninguna') cambiarHerramienta('ninguna');
+
+  const total = filas * columnas;
+  panelesLayout = [];
+  for (let i = 0; i < total; i++) {
+    const plano = ROTACION_PLANOS_DEFECTO[i % ROTACION_PLANOS_DEFECTO.length];
+    const corte = Math.floor((numCortesPorPlano[plano] || 1) / 2);
+    panelesLayout.push({ plano, corte });
+
+    const pane = document.createElement('div');
+    pane.className = 'pane-triple';
+    pane.dataset.idx = i;
+    pane.innerHTML = `<span class="pane-triple-label" data-idx="${i}" title="Clic para cambiar el plano (incluye tus secuencias reales)">${ETIQUETA_PLANO[plano]} <span class="pane-corte-info"></span></span><img draggable="false"><div class="nav-lateral-panel" data-idx="${i}"><div class="nav-lateral-riel"></div><div class="nav-lateral-thumb"></div></div>`;
+    grid.appendChild(pane);
+
+    pane.querySelector('.pane-triple-label').addEventListener('click', (e) => { e.stopPropagation(); ciclarPlanoPanel(i); });
+    pane.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const pnl = panelesLayout[i];
+      const totalCortes = totalCortesPanel(pnl);
+      const delta = e.deltaY > 0 ? 1 : -1;
+      const nuevoCorte = Math.max(0, Math.min(totalCortes - 1, pnl.corte + delta));
+      if (nuevoCorte !== pnl.corte) { pnl.corte = nuevoCorte; cargarPanelLayout(i); }
+    });
+    // Arrastrar verticalmente sobre la imagen tambien recorre los cortes
+    // (igual que en Medcloud/RadiAnt) -- no solo la rueda del mouse.
+    pane.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.pane-triple-label')) return;
+      e.preventDefault();
+      arrastrandoPanelLayout = { idx: i, y0: e.clientY, corte0: panelesLayout[i].corte };
+    });
+
+    pane.querySelector('.nav-lateral-panel').addEventListener('mousedown', (e) => {
+      e.stopPropagation();
+      arrastrandoNavPanel = i;
+      moverPorNavPanel(e, i);
+    });
+
+    // Soltar aqui una secuencia o un plano arrastrado desde el panel
+    // izquierdo asigna ese contenido a este panel especifico -- igual
+    // que arrastrar una miniatura en Medcloud.
+    pane.addEventListener('dragover', (e) => { e.preventDefault(); pane.classList.add('drag-over'); });
+    pane.addEventListener('dragleave', () => pane.classList.remove('drag-over'));
+    pane.addEventListener('drop', (e) => {
+      e.preventDefault();
+      pane.classList.remove('drag-over');
+      const valor = e.dataTransfer.getData('text/plain');
+      if (valor) asignarPanelDesdeValor(i, valor);
+    });
+
+    cargarPanelLayout(i);
+  }
+}
+
+let arrastrandoPanelLayout = null;
+let arrastrandoNavPanel = null;
+window.addEventListener('mousemove', (e) => {
+  if (arrastrandoNavPanel !== null) { moverPorNavPanel(e, arrastrandoNavPanel); return; }
+  if (!arrastrandoPanelLayout) return;
+  const pnl = panelesLayout[arrastrandoPanelLayout.idx];
+  if (!pnl) return;
+  const totalCortes = totalCortesPanel(pnl);
+  const deltaY = e.clientY - arrastrandoPanelLayout.y0;
+  const PX_POR_CORTE = 6;  // sensibilidad del arrastre
+  const deltaCorte = Math.round(deltaY / PX_POR_CORTE);
+  const nuevoCorte = Math.max(0, Math.min(totalCortes - 1, arrastrandoPanelLayout.corte0 + deltaCorte));
+  if (nuevoCorte !== pnl.corte) { pnl.corte = nuevoCorte; cargarPanelLayout(arrastrandoPanelLayout.idx); }
+});
+window.addEventListener('mouseup', () => { arrastrandoPanelLayout = null; arrastrandoNavPanel = null; });
+
+function moverPorNavPanel(e, i) {
+  const navPanel = document.querySelector(`.pane-triple[data-idx="${i}"] .nav-lateral-panel`);
+  if (!navPanel) return;
+  const rect = navPanel.getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+  const pnl = panelesLayout[i];
+  if (!pnl) return;
+  const total = totalCortesPanel(pnl);
+  const n = Math.max(0, Math.min(total - 1, Math.round(frac * (total - 1))));
+  if (n !== pnl.corte) { pnl.corte = n; cargarPanelLayout(i); }
+}
+
+function actualizarNavPanel(i, pnl) {
+  const navPanel = document.querySelector(`.pane-triple[data-idx="${i}"] .nav-lateral-panel`);
+  if (!navPanel) return;
+  const total = totalCortesPanel(pnl);
+  if (total <= 1) { navPanel.style.display = 'none'; return; }
+  navPanel.style.display = 'block';
+  const thumb = navPanel.querySelector('.nav-lateral-thumb');
+  const pct = 100 / total;
+  thumb.style.height = Math.max(pct, 4) + '%';
+  thumb.style.top = (pnl.corte / total * 100) + '%';
+}
+
+function asignarPanelDesdeValor(i, valor) {
+  const total = totalCortesPanel({ plano: valor });
+  panelesLayout[i] = { plano: valor, corte: Math.floor(total / 2) };
+  const pane = document.querySelector(`.pane-triple[data-idx="${i}"]`);
+  if (pane) pane.querySelector('.pane-triple-label').childNodes[0].textContent = etiquetaPanel(panelesLayout[i]) + ' ';
+  cargarPanelLayout(i);
+}
+
+function ciclarPlanoPanel(i) {
+  const opciones = ['axial', 'coronal', 'sagital', '3d', ...seriesEstudio.map(s => 'serie:' + s.serie_uid)];
+  const idxActual = opciones.indexOf(panelesLayout[i].plano);
+  const nuevoPlano = opciones[(idxActual + 1) % opciones.length];
+  asignarPanelDesdeValor(i, nuevoPlano);
+}
+
+async function cargarPanelLayout(i) {
+  const pnl = panelesLayout[i];
+  const wc = document.getElementById('sliderWC').value;
+  const ww = document.getElementById('sliderWW').value;
+  let url;
+  if (pnl.plano === 'axial') {
+    url = `${API}/pacs/estudios/${ESTUDIO_ID}/visor/corte/${pnl.corte}?wc=${wc}&ww=${ww}`;
+  } else if (pnl.plano === '3d') {
+    url = `${API}/pacs/estudios/${ESTUDIO_ID}/visor/mip?eje=axial&wc=${wc}&ww=${ww}`;
+  } else if (pnl.plano.startsWith('serie:')) {
+    const uid = pnl.plano.slice(6);
+    url = `${API}/pacs/estudios/${ESTUDIO_ID}/visor/serie/${uid}/corte/${pnl.corte}?wc=${wc}&ww=${ww}`;
+  } else {
+    url = `${API}/pacs/estudios/${ESTUDIO_ID}/visor/plano/${pnl.plano}/corte/${pnl.corte}?wc=${wc}&ww=${ww}`;
+  }
+  try {
+    const res = await authFetch(url);
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const pane = document.querySelector(`.pane-triple[data-idx="${i}"]`);
+    if (!pane) return;
+    pane.querySelector('img').src = URL.createObjectURL(blob);
+    pane.querySelector('.pane-corte-info').innerText = (pnl.plano === '3d')
+      ? 'MIP' : `${pnl.corte + 1}/${totalCortesPanel(pnl)}`;
+    actualizarNavPanel(i, pnl);
+  } catch (e) { console.error('Error cargando panel', i, e); }
+}
+
+function cambiarPlano(nuevo) {
+  zoomManual = false;
+  if (modoLayout !== '1x1') cambiarLayout(1, 1);
+  modoVisor = 'mpr';
+  serieActual = null;
+  document.querySelectorAll('#panelSeries .miniatura-plano').forEach(b => b.classList.remove('activa'));
+  planoActual = nuevo;
+  document.querySelectorAll('#plano-axial, #plano-coronal, #plano-sagital, #plano-3d').forEach(b => b.classList.remove('activa'));
+  document.getElementById('plano-' + nuevo).classList.add('activa');
+
+  const sliderCorte = document.getElementById('sliderCorte');
+  if (nuevo === '3d') {
+    // El 3D es una proyeccion MIP unica sobre todo el volumen -- no hay
+    // "cortes" que recorrer, asi que el slider se deshabilita.
+    numCortes = 1;
+    sliderCorte.max = 0;
+    sliderCorte.disabled = true;
+  } else {
+    numCortes = numCortesPorPlano[nuevo] || 1;
+    sliderCorte.max = numCortes - 1;
+    sliderCorte.disabled = false;
+  }
+
+  // Las mediciones de HU/distancia/area ya funcionan en axial, coronal y
+  // sagital (el backend mide sobre el volumen reconstruido para estos
+  // dos ultimos). Solo se deshabilitan en 3D, donde no hay geometria de
+  // corte real que medir (es una proyeccion MIP acumulada).
+  const herramientasMedicion = ['tool-distancia', 'tool-sonda', 'tool-angulo', 'tool-cobb', 'tool-elipse', 'tool-rectangulo'];
+  herramientasMedicion.forEach(id => {
+    const btn = document.getElementById(id);
+    btn.disabled = (nuevo === '3d');
+    btn.style.opacity = (nuevo === '3d') ? '0.35' : '1';
+    btn.style.cursor = (nuevo === '3d') ? 'not-allowed' : 'pointer';
+  });
+  if (nuevo === '3d' && herramienta !== 'ninguna') cambiarHerramienta('ninguna');
+
+  cargarCorte(nuevo === '3d' ? 0 : Math.floor(numCortes / 2));  // corte central por defecto al cambiar de plano
+}
+
+async function cargarCorte(n) {
+  corteActual = n;
+  document.getElementById('lblCorte').innerText = (planoActual === '3d')
+    ? 'Proyeccion MIP' : `${n + 1} / ${numCortes}`;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('loading').innerText = (planoActual === '3d')
+    ? 'Calculando proyeccion 3D...' : 'Cargando corte...';
+
+  const wc = document.getElementById('sliderWC').value;
+  const ww = document.getElementById('sliderWW').value;
+  const urlEndpoint = (modoVisor === 'serie')
+    ? `${API}/pacs/estudios/${ESTUDIO_ID}/visor/serie/${serieActual.uid}/corte/${n}?wc=${wc}&ww=${ww}`
+    : (planoActual === 'axial')
+    ? `${API}/pacs/estudios/${ESTUDIO_ID}/visor/corte/${n}?wc=${wc}&ww=${ww}`
+    : (planoActual === '3d')
+      ? `${API}/pacs/estudios/${ESTUDIO_ID}/visor/mip?eje=axial&wc=${wc}&ww=${ww}`
+      : `${API}/pacs/estudios/${ESTUDIO_ID}/visor/plano/${planoActual}/corte/${n}?wc=${wc}&ww=${ww}`;
+  let res;
+  try {
+    res = await authFetch(urlEndpoint);
+  } catch (e) { return; }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({detail: 'Error'}));
+    document.getElementById('loading').innerText = 'Error cargando el corte: ' + (err.detail || res.status);
+    return;
+  }
+  const blob = await res.blob();
+  const urlImagen = URL.createObjectURL(blob);
+  const img = document.getElementById('imgCorte');
+
+  await new Promise((resolve) => { img.onload = resolve; img.src = urlImagen; });
+
+  img.style.display = 'block';
+  document.getElementById('loading').style.display = 'none';
+
+  const canvas = document.getElementById('canvasMedidas');
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  canvas.style.display = 'block';
+  document.getElementById('capaImagen').style.width = img.naturalWidth + 'px';
+  document.getElementById('capaImagen').style.height = img.naturalHeight + 'px';
+
+  if (!zoomManual) ajustarZoomAVentana();
+  aplicarTransform();
+  if (modoVisor === 'serie') {
+    const canvasVacio = document.getElementById('canvasMedidas');
+    canvasVacio.getContext('2d').clearRect(0, 0, canvasVacio.width, canvasVacio.height);
+  } else {
+    redibujarMediciones();
+  }
+  actualizarNavegadorLateral(n, numCortes);
+}
+
+function actualizarNavegadorLateral(n, total) {
+  const nav = document.getElementById('navLateral');
+  const thumb = document.getElementById('navLateralThumb');
+  if (!nav || total <= 1) { if (nav) nav.style.display = 'none'; return; }
+  nav.style.display = 'block';
+  const pctAlto = 100 / total;
+  const pctTop = (n / total) * 100;
+  thumb.style.height = Math.max(pctAlto, 3) + '%';
+  thumb.style.top = pctTop + '%';
+}
+
+let arrastrandoNavLateral = false;
+document.getElementById('navLateral').addEventListener('mousedown', (e) => {
+  arrastrandoNavLateral = true;
+  moverPorNavLateral(e);
+  e.stopPropagation();
+});
+window.addEventListener('mousemove', (e) => {
+  if (arrastrandoNavLateral) moverPorNavLateral(e);
+});
+window.addEventListener('mouseup', () => { arrastrandoNavLateral = false; });
+
+function moverPorNavLateral(e) {
+  const nav = document.getElementById('navLateral');
+  const rect = nav.getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+  const n = Math.max(0, Math.min(numCortes - 1, Math.round(frac * (numCortes - 1))));
+  if (n !== corteActual) cargarCorte(n);
+}
+
+function aplicarTransform() {
+  const t = `translate(${panX}px, ${panY}px) scale(${zoom}) rotate(${rotacion}deg) scaleX(${flipH}) scaleY(${flipV})`;
+  const img = document.getElementById('imgCorte');
+  img.style.transform = t;
+  img.style.filter = invertido ? 'invert(1)' : 'none';
+  document.getElementById('canvasMedidas').style.transform = t;
+}
+
+function cambiarZoom(delta) {
+  zoomManual = true;
+  zoom = Math.max(0.2, Math.min(6, zoom + delta));
+  document.getElementById('lblZoom').innerText = Math.round(zoom * 100) + '%';
+  aplicarTransform();
+}
+function resetVista() {
+  zoomManual = false;
+  rotacion = 0; flipH = 1; flipV = 1; invertido = false;
+  ajustarZoomAVentana();
+  aplicarTransform();
+}
+
+function ajustarZoomAVentana() {
+  // Encaja la imagen completa dentro del viewport (como cualquier visor
+  // profesional) en vez de forzar 1 pixel de imagen = 1 pixel de
+  // pantalla -- eso es lo que causaba que algunos cortes (con
+  // dimensiones de imagen distintas) se vieran exageradamente
+  // acercados o recortados.
+  const img = document.getElementById('imgCorte');
+  const viewport = document.getElementById('viewport');
+  if (!img.naturalWidth || !viewport.clientWidth) return;
+  const escala = Math.min(
+    viewport.clientWidth / img.naturalWidth,
+    viewport.clientHeight / img.naturalHeight
+  ) * 0.95;
+  zoom = Math.max(0.05, escala);
+  // #imgCorte usa transform-origin: 0 0 (esquina superior izquierda) --
+  // al reducir el zoom, la imagen se encoge hacia esa esquina en vez de
+  // quedarse centrada. Este pan compensa exactamente esa diferencia
+  // para que el corte completo se vea centrado en el visor.
+  panX = img.naturalWidth * (1 - zoom) / 2;
+  panY = img.naturalHeight * (1 - zoom) / 2;
+  document.getElementById('lblZoom').innerText = Math.round(zoom * 100) + '%';
+}
+function rotarImagen() { rotacion = (rotacion + 90) % 360; aplicarTransform(); }
+function voltearHorizontal() { flipH *= -1; aplicarTransform(); }
+function voltearVertical() { flipV *= -1; aplicarTransform(); }
+function invertirColor() { invertido = !invertido; aplicarTransform(); }
+
+function aplicarPreset(tipo) {
+  const wc = document.getElementById('sliderWC'), ww = document.getElementById('sliderWW');
+  if (tipo === 'craneo') { wc.value = 30; ww.value = 100; }
+  else if (tipo === 'abdomen') { wc.value = 40; ww.value = 400; }
+  else if (tipo === 'pulmon') { wc.value = -600; ww.value = 1500; }
+  else if (tipo === 'hueso') { wc.value = 400; ww.value = 1800; }
+  onCambioVentanaNivel();
+}
+
+document.getElementById('sliderCorte').addEventListener('input', (e) => cargarCorte(parseInt(e.target.value)));
+
+let debounceWL;
+function onCambioVentanaNivel() {
+  document.getElementById('lblWC').innerText = document.getElementById('sliderWC').value;
+  document.getElementById('lblWW').innerText = document.getElementById('sliderWW').value;
+  clearTimeout(debounceWL);
+  debounceWL = setTimeout(() => cargarCorte(corteActual), 150);
+}
+document.getElementById('sliderWC').addEventListener('input', onCambioVentanaNivel);
+document.getElementById('sliderWW').addEventListener('input', onCambioVentanaNivel);
+
+function cambiarHerramienta(nueva) {
+  herramienta = nueva;
+  puntosClick = [];
+  document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('activa'));
+  document.getElementById('tool-' + nueva).classList.add('activa');
+  const viewport = document.getElementById('viewport');
+  if (nueva === 'ninguna') { viewport.classList.remove('modo-medicion'); }
+  else { viewport.classList.add('modo-medicion'); }
+
+  const ayuda = document.getElementById('ayudaPuntos');
+  if (nueva === 'angulo') { ayuda.innerText = 'Da click en 3 puntos: inicio, vertice, fin'; ayuda.style.display = 'block'; }
+  else if (nueva === 'cobb') { ayuda.innerText = 'Da click en 4 puntos: 2 para la primera linea, 2 para la segunda'; ayuda.style.display = 'block'; }
+  else if (nueva === 'sonda') { ayuda.innerText = 'Da click en un punto para leer su valor HU'; ayuda.style.display = 'block'; }
+  else { ayuda.style.display = 'none'; }
+
+  redibujarMediciones();  // FIX: sin esto las bolitas no aparecian al volver a "Mover"
+}
+
+function limpiarMediciones() {
+  medicionesPorCorte[claveMedicion()] = [];
+  puntosClick = [];
+  medicionSeleccionada = null;
+  redibujarMediciones();
+  document.getElementById('resultadoMedicion').style.display = 'none';
+}
+
+function eliminarMedicion(medicion) {
+  const lista = medicionesPorCorte[claveMedicion()] || [];
+  const idx = lista.indexOf(medicion);
+  if (idx === -1) return;
+  lista.splice(idx, 1);
+  if (medicionSeleccionada === medicion) medicionSeleccionada = null;
+  document.getElementById('resultadoMedicion').style.display = 'none';
+  redibujarMediciones();
+}
+
+window.addEventListener('keydown', (e) => {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && medicionSeleccionada) {
+    e.preventDefault();
+    eliminarMedicion(medicionSeleccionada);
+  }
+});
+
+function redibujarMediciones() {
+  const canvas = document.getElementById('canvasMedidas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const conHandles = (herramienta === 'ninguna');
+  (medicionesPorCorte[claveMedicion()] || []).forEach(m => dibujarForma(ctx, m, conHandles));
+}
+
+function anclaEtiqueta(m) {
+  const p = m.puntos;
+  if (m.tipo === 'distancia') return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 };
+  if (m.tipo === 'sonda') return { x: p[0].x, y: p[0].y };
+  if (m.tipo === 'angulo') return { x: p[1].x, y: p[1].y };
+  if (m.tipo === 'cobb') return { x: p[0].x, y: p[0].y };
+  // elipse / rectangulo
+  return { x: Math.min(p[0].x, p[1].x), y: Math.min(p[0].y, p[1].y) };
+}
+
+function offsetEtiquetaDefecto(tipo) {
+  if (tipo === 'distancia') return { dx: 0, dy: -14 };
+  if (tipo === 'sonda') return { dx: 10, dy: -6 };
+  if (tipo === 'angulo') return { dx: 14, dy: 0 };
+  if (tipo === 'cobb') return { dx: 0, dy: -12 };
+  return { dx: 0, dy: -40 }; // elipse/rectangulo: bloque de 3 lineas (area/media/std)
+}
+
+function cajaTexto(ctx, texto, ex, ey) {
+  const ancho = ctx.measureText(texto).width;
+  return { x0: ex - 4 / zoom, y0: ey - 13 / zoom, x1: ex + ancho + 4 / zoom, y1: ey + 4 / zoom };
+}
+
+function dibujarForma(ctx, m, conHandles) {
+  const esSeleccionada = (m === medicionSeleccionada);
+  ctx.strokeStyle = esSeleccionada ? '#f5a623' : '#3ecfb2';
+  ctx.fillStyle = esSeleccionada ? '#f5a623' : '#3ecfb2';
+  ctx.lineWidth = (esSeleccionada ? 3 : 2) / zoom;
+  ctx.font = `${13 / zoom}px sans-serif`;
+  const p = m.puntos;
+
+  if (!m.etiquetaOffset) m.etiquetaOffset = offsetEtiquetaDefecto(m.tipo);
+  const ancla = anclaEtiqueta(m);
+  const ex = ancla.x + m.etiquetaOffset.dx;
+  const ey = ancla.y + m.etiquetaOffset.dy;
+
+  if (m.tipo === 'distancia') {
+    ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y); ctx.lineTo(p[1].x, p[1].y); ctx.stroke();
+    if (m.resultado && m.resultado.distancia_mm != null) {
+      const texto = `${m.resultado.distancia_mm} mm`;
+      ctx.fillText(texto, ex, ey);
+      m._etiquetaBox = cajaTexto(ctx, texto, ex, ey);
+    }
+  } else if (m.tipo === 'sonda') {
+    ctx.beginPath(); ctx.arc(p[0].x, p[0].y, 4 / zoom, 0, 2 * Math.PI); ctx.stroke();
+    if (m.resultado && m.resultado.hu != null) {
+      const texto = `${m.resultado.hu} ${m.resultado.unidad || 'HU'}`;
+      ctx.fillText(texto, ex, ey);
+      m._etiquetaBox = cajaTexto(ctx, texto, ex, ey);
+    }
+  } else if (m.tipo === 'angulo') {
+    ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y); ctx.lineTo(p[1].x, p[1].y); ctx.lineTo(p[2].x, p[2].y); ctx.stroke();
+    if (m.resultado && m.resultado.angulo_cobb_grados != null) {
+      const texto = `${m.resultado.angulo_cobb_grados}°`;
+      ctx.fillText(texto, ex, ey);
+      m._etiquetaBox = cajaTexto(ctx, texto, ex, ey);
+    }
+  } else if (m.tipo === 'cobb') {
+    ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y); ctx.lineTo(p[1].x, p[1].y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p[2].x, p[2].y); ctx.lineTo(p[3].x, p[3].y); ctx.stroke();
+    if (m.resultado && m.resultado.angulo_cobb_grados != null) {
+      const texto = `Cobb: ${m.resultado.angulo_cobb_grados}°`;
+      ctx.fillText(texto, ex, ey);
+      m._etiquetaBox = cajaTexto(ctx, texto, ex, ey);
+    }
+  } else {
+    const x = Math.min(p[0].x, p[1].x), y = Math.min(p[0].y, p[1].y);
+    const w = Math.abs(p[1].x - p[0].x), h = Math.abs(p[1].y - p[0].y);
+    ctx.beginPath();
+    if (m.tipo === 'elipse') ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI);
+    else ctx.rect(x, y, w, h);
+    ctx.stroke();
+    if (m.resultado && !m.resultado.error) {
+      const r = m.resultado;
+      const u = r.unidad || 'HU';
+      const linea1 = `Area: ${r.area_mm2} mm2`, linea2 = `Media: ${r.mean_hu} ${u}`, linea3 = `Std: ${r.std_hu} ${u}`;
+      ctx.fillText(linea1, ex, ey);
+      ctx.fillText(linea2, ex, ey + 14 / zoom);
+      ctx.fillText(linea3, ex, ey + 28 / zoom);
+      const anchoMax = Math.max(ctx.measureText(linea1).width, ctx.measureText(linea2).width, ctx.measureText(linea3).width);
+      m._etiquetaBox = { x0: ex - 4 / zoom, y0: ey - 13 / zoom, x1: ex + anchoMax + 4 / zoom, y1: ey + 32 / zoom };
+    }
+  }
+
+  if (conHandles) {
+    p.forEach(pt => {
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, RADIO_HANDLE / zoom, 0, 2 * Math.PI);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 2.5 / zoom;
+      ctx.strokeStyle = esSeleccionada ? '#f5a623' : '#3ecfb2';
+      ctx.stroke();
+    });
+    // Zona de arrastre de la etiqueta (para reacomodar el texto sin
+    // mover la medicion en si -- igual que en Medcloud).
+    if (m._etiquetaBox) {
+      const b = m._etiquetaBox;
+      ctx.save();
+      ctx.setLineDash([3 / zoom, 2 / zoom]);
+      ctx.lineWidth = 1.3 / zoom;
+      ctx.strokeStyle = esSeleccionada ? '#f5a623' : 'rgba(62,207,178,0.6)';
+      ctx.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+      ctx.restore();
+    }
+  }
+}
+
+function coordsImagen(e) {
+  const canvas = document.getElementById('canvasMedidas');
+  const rect = canvas.getBoundingClientRect();
+  return { x: (e.clientX - rect.left) / zoom, y: (e.clientY - rect.top) / zoom };
+}
+
+function distanciaCuadrada(a, b) { const dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; }
+
+function distanciaPuntoSegmento(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const largo2 = dx * dx + dy * dy;
+  if (largo2 === 0) return Math.sqrt(distanciaCuadrada(p, a));
+  let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / largo2;
+  t = Math.max(0, Math.min(1, t));
+  const px = a.x + t * dx, py = a.y + t * dy;
+  return Math.hypot(p.x - px, p.y - py);
+}
+
+function buscarHandleEnPunto(p) {
+  const lista = medicionesPorCorte[claveMedicion()] || [];
+  const radio2 = (RADIO_HANDLE / zoom) ** 2 * 3.0;  // margen extra generoso para facilitar el clic
+  for (let i = lista.length - 1; i >= 0; i--) {
+    const m = lista[i];
+    for (let j = 0; j < m.puntos.length; j++) {
+      if (distanciaCuadrada(p, m.puntos[j]) <= radio2) return { medicion: m, indice: j };
+    }
+  }
+  return null;
+}
+
+function formaContienePunto(p, m) {
+  if (m.tipo === 'elipse' || m.tipo === 'rectangulo') {
+    const [a, b] = m.puntos;
+    const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+    const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+    return p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1;
+  }
+  const tol = 8 / zoom;
+  for (let i = 0; i < m.puntos.length - 1; i++) {
+    if (distanciaPuntoSegmento(p, m.puntos[i], m.puntos[i + 1]) <= tol) return true;
+  }
+  return false;
+}
+
+function buscarCuerpoEnPunto(p) {
+  const lista = medicionesPorCorte[claveMedicion()] || [];
+  for (let i = lista.length - 1; i >= 0; i--) {
+    if (formaContienePunto(p, lista[i])) return lista[i];
+  }
+  return null;
+}
+
+function buscarEtiquetaEnPunto(p) {
+  const lista = medicionesPorCorte[claveMedicion()] || [];
+  for (let i = lista.length - 1; i >= 0; i--) {
+    const m = lista[i];
+    if (!m._etiquetaBox) continue;
+    const b = m._etiquetaBox;
+    const margen = 4 / zoom;
+    if (p.x >= b.x0 - margen && p.x <= b.x1 + margen && p.y >= b.y0 - margen && p.y <= b.y1 + margen) return m;
+  }
+  return null;
+}
+
+const viewport = document.getElementById('viewport');
+
+viewport.addEventListener('mousedown', (e) => {
+  const p = coordsImagen(e);
+
+  // Prioridad SIEMPRE a agarrar una bolita o el cuerpo de una medicion
+  // existente, sin importar que herramienta este activa -- igual que Medcloud.
+  const hitHandle = buscarHandleEnPunto(p);
+  if (hitHandle) { arrastrandoHandle = hitHandle; medicionSeleccionada = hitHandle.medicion; redibujarMediciones(); return; }
+
+  const hitEtiqueta = buscarEtiquetaEnPunto(p);
+  if (hitEtiqueta) {
+    arrastrandoEtiqueta = { medicion: hitEtiqueta, inicioMouse: p, offsetOriginal: { ...hitEtiqueta.etiquetaOffset } };
+    medicionSeleccionada = hitEtiqueta;
+    redibujarMediciones();
+    return;
+  }
+
+  const cuerpo = buscarCuerpoEnPunto(p);
+  if (cuerpo) {
+    arrastrandoCuerpo = { medicion: cuerpo, inicioMouse: p, puntosOriginales: cuerpo.puntos.map(pt => ({...pt})) };
+    medicionSeleccionada = cuerpo;
+    redibujarMediciones();
+    return;
+  }
+  medicionSeleccionada = null;
+  redibujarMediciones();
+
+  if (herramienta === 'ninguna') {
+    arrastrando = true; inicioX = e.clientX - panX; inicioY = e.clientY - panY;
+    return;
+  }
+
+  if (PUNTOS_REQUERIDOS[herramienta]) {
+    puntosClick.push(p);
+    if (puntosClick.length === PUNTOS_REQUERIDOS[herramienta]) {
+      const medicion = { tipo: herramienta, puntos: [...puntosClick], resultado: null };
+      if (!medicionesPorCorte[claveMedicion()]) medicionesPorCorte[claveMedicion()] = [];
+      medicionesPorCorte[claveMedicion()].push(medicion);
+      puntosClick = [];
+      recalcularMedicion(medicion);
+    }
+    return;
+  }
+  // distancia / elipse / rectangulo: arrastre para crear
+  midiendoDrag = true; dragX0 = p.x; dragY0 = p.y;
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (arrastrandoEtiqueta) {
+    const p = coordsImagen(e);
+    const dx = p.x - arrastrandoEtiqueta.inicioMouse.x;
+    const dy = p.y - arrastrandoEtiqueta.inicioMouse.y;
+    arrastrandoEtiqueta.medicion.etiquetaOffset = {
+      dx: arrastrandoEtiqueta.offsetOriginal.dx + dx,
+      dy: arrastrandoEtiqueta.offsetOriginal.dy + dy,
+    };
+    redibujarMediciones();
+    return;
+  }
+  if (arrastrandoHandle) {
+    const p = coordsImagen(e);
+    arrastrandoHandle.medicion.puntos[arrastrandoHandle.indice] = p;
+    redibujarMediciones();
+    return;
+  }
+  if (arrastrandoCuerpo) {
+    const p = coordsImagen(e);
+    const dx = p.x - arrastrandoCuerpo.inicioMouse.x;
+    const dy = p.y - arrastrandoCuerpo.inicioMouse.y;
+    arrastrandoCuerpo.medicion.puntos = arrastrandoCuerpo.puntosOriginales.map(pt => ({x: pt.x + dx, y: pt.y + dy}));
+    redibujarMediciones();
+    return;
+  }
+  if (arrastrando && herramienta === 'ninguna') {
+    panX = e.clientX - inicioX; panY = e.clientY - inicioY;
+    aplicarTransform();
+    return;
+  }
+  if (midiendoDrag) {
+    const p = coordsImagen(e);
+    redibujarMediciones();
+    const ctx = document.getElementById('canvasMedidas').getContext('2d');
+    dibujarForma(ctx, { tipo: herramienta, puntos: [{x: dragX0, y: dragY0}, p] }, false);
+  }
+});
+
+window.addEventListener('mouseup', async (e) => {
+  if (arrastrandoEtiqueta) { arrastrandoEtiqueta = null; return; }
+  if (arrastrandoHandle) {
+    const m = arrastrandoHandle.medicion;
+    arrastrandoHandle = null;
+    await recalcularMedicion(m);
+    return;
+  }
+  if (arrastrandoCuerpo) {
+    const m = arrastrandoCuerpo.medicion;
+    arrastrandoCuerpo = null;
+    await recalcularMedicion(m);
+    return;
+  }
+  arrastrando = false;
+  if (!midiendoDrag) return;
+  midiendoDrag = false;
+  const p = coordsImagen(e);
+
+  const medicion = { tipo: herramienta, puntos: [{x: dragX0, y: dragY0}, p], resultado: null };
+  if (!medicionesPorCorte[claveMedicion()]) medicionesPorCorte[claveMedicion()] = [];
+  medicionesPorCorte[claveMedicion()].push(medicion);
+  await recalcularMedicion(medicion);
+});
+
+async function recalcularMedicion(m) {
+  const p = m.puntos;
+  try {
+    let res;
+    if (m.tipo === 'distancia') {
+      res = await authFetch(`${API}/pacs/estudios/${ESTUDIO_ID}/visor/corte/${corteActual}/medir_distancia?plano=${planoActual}&x0=${p[0].x}&y0=${p[0].y}&x1=${p[1].x}&y1=${p[1].y}`);
+    } else if (m.tipo === 'sonda') {
+      res = await authFetch(`${API}/pacs/estudios/${ESTUDIO_ID}/visor/corte/${corteActual}/medir_punto?plano=${planoActual}&x=${p[0].x}&y=${p[0].y}`);
+    } else if (m.tipo === 'elipse' || m.tipo === 'rectangulo') {
+      res = await authFetch(`${API}/pacs/estudios/${ESTUDIO_ID}/visor/corte/${corteActual}/medir_region?plano=${planoActual}&forma=${m.tipo}&x0=${p[0].x}&y0=${p[0].y}&x1=${p[1].x}&y1=${p[1].y}`);
+    } else if (m.tipo === 'angulo') {
+      res = await authFetch(`${API}/pacs/estudios/${ESTUDIO_ID}/visor/corte/${corteActual}/medir_cobb?x0=${p[0].x}&y0=${p[0].y}&x1=${p[1].x}&y1=${p[1].y}&x2=${p[1].x}&y2=${p[1].y}&x3=${p[2].x}&y3=${p[2].y}`);
+    } else if (m.tipo === 'cobb') {
+      res = await authFetch(`${API}/pacs/estudios/${ESTUDIO_ID}/visor/corte/${corteActual}/medir_cobb?x0=${p[0].x}&y0=${p[0].y}&x1=${p[1].x}&y1=${p[1].y}&x2=${p[2].x}&y2=${p[2].y}&x3=${p[3].x}&y3=${p[3].y}`);
+    }
+    const cuerpo = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      m.resultado = { error: cuerpo.detail || `Error del servidor (${res.status})` };
+    } else {
+      m.resultado = cuerpo;
+    }
+    mostrarResultado(m.resultado, m.tipo);
+  } catch (err) {
+    console.error(err);
+    m.resultado = { error: 'No se pudo calcular la medicion (revisa la conexion con el servidor)' };
+    mostrarResultado(m.resultado, m.tipo);
+  }
+  redibujarMediciones();
+}
+
+function mostrarResultado(r, tipo) {
+  const box = document.getElementById('resultadoMedicion');
+  if (r.error) { box.innerText = r.error; box.style.display = 'block'; return; }
+  if (tipo === 'distancia') box.innerHTML = `<strong>Distancia:</strong> ${r.distancia_mm} mm`;
+  else if (tipo === 'sonda') box.innerHTML = `<strong>Sonda:</strong> ${r.hu} ${r.unidad || 'HU'}`;
+  else if (tipo === 'angulo') box.innerHTML = `<strong>Angulo:</strong> ${r.angulo_cobb_grados}°`;
+  else if (tipo === 'cobb') box.innerHTML = `<strong>Angulo de Cobb:</strong> ${r.angulo_cobb_grados}°`;
+  else {
+    const u = r.unidad || 'HU';
+    box.innerHTML = `<strong>${r.forma}</strong><br>Area: ${r.area_mm2} mm2<br>Media: ${r.mean_hu} ${u}<br>Desv. Est.: ${r.std_hu} ${u}<br>Min/Max: ${r.min_hu} / ${r.max_hu} ${u}`;
+    if (r.pixel_spacing_asumido) box.innerHTML += `<br><span style="color: var(--amber);">Sin PixelSpacing en el DICOM, mm asumidos = pixeles</span>`;
+  }
+  box.style.display = 'block';
+}
+
+viewport.addEventListener('contextmenu', (e) => {
+  // Click derecho sobre una medicion (bolita o cuerpo) la borra directo,
+  // sin necesidad de tocar teclado -- igual que la mayoria de los
+  // visores DICOM. Si no tocaste ninguna medicion, se deja el menu
+  // normal del navegador en paz.
+  const p = coordsImagen(e);
+  const hitHandle = buscarHandleEnPunto(p);
+  const objetivo = hitHandle ? hitHandle.medicion : buscarCuerpoEnPunto(p);
+  if (objetivo) {
+    e.preventDefault();
+    eliminarMedicion(objetivo);
+  }
+});
+
+viewport.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) {
+    cambiarZoom(e.deltaY < 0 ? 0.1 : -0.1);
+    return;
+  }
+  const delta = e.deltaY > 0 ? 1 : -1;
+  const nuevo = Math.max(0, Math.min(numCortes - 1, corteActual + delta));
+  if (nuevo !== corteActual) {
+    document.getElementById('sliderCorte').value = nuevo;
+    cargarCorte(nuevo);
+  }
+});
+
+if (ESTUDIO_ID) iniciar();
+</script>
+</body>
+</html>

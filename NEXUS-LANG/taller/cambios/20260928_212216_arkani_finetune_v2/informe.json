@@ -1,0 +1,13 @@
+{
+  "tipo": "cambio",
+  "archivo": "/opt/arkani/NEXUS/NEXUS-LANG/arkani_finetune_v2.py",
+  "instruccion": "mueve la linea \"from transformers import TrainerCallback\" despues del docstring y envuelvela en try/except ImportError para que, si no esta instalado transformers, TrainerCallback sea object y el modo --solo-verificar funcione sin transformers",
+  "resumen": "Muevo la importación de \"from transformers import TrainerCallback\" después del docstring y la envuelvo en un bloque try/except para manejar ImportError",
+  "agregadas": 8,
+  "quitadas": 1,
+  "avisos": [],
+  "valido": true,
+  "aprobado": true,
+  "fecha": "2026-09-28T21:22:16",
+  "modelo": "qwen3:14b"
+}

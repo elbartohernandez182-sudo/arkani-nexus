@@ -1,0 +1,13 @@
+{
+  "tipo": "cambio",
+  "archivo": "/opt/arkani/NEXUS/NEXUS-LANG/arkani_finetune_v2.py",
+  "instruccion": "en el comentario de cabecera cambia la linea Hardware para indicar AMD Ryzen 9 5900XT con RX 9060 XT 16GB",
+  "resumen": "Cambié la línea de Hardware en el comentario de cabecera para indicar AMD Ryzen 9 5900XT con RX 9060 XT 16GB",
+  "agregadas": 1,
+  "quitadas": 1,
+  "avisos": [],
+  "valido": true,
+  "aprobado": false,
+  "fecha": "2026-09-28T21:11:05",
+  "modelo": "qwen3:14b"
+}

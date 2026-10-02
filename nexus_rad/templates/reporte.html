@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>NEXUS RAD - Reporte Radiologico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+body { display:flex; min-height:100vh; }
+.nx-main { flex:1; display:flex; flex-direction:column; min-width:0; }
+.nx-content { padding:22px 28px; flex:1; overflow-y:auto; max-width:900px; margin:0 auto; width:100%; }
+
+.encabezado-estudio {
+  background: var(--bg-surface-alt); border:1px solid var(--border-soft); border-radius: var(--radius);
+  padding:16px 18px; margin-bottom:18px; display:grid; grid-template-columns: 2fr 1fr 1fr; gap:10px;
+  font-size:0.88em;
+}
+.encabezado-estudio .etiqueta { color: var(--ink-muted); font-size:0.78em; text-transform:uppercase; letter-spacing:0.05em; }
+.encabezado-estudio .valor { font-family: var(--font-display); color: var(--ink); margin-top:2px; }
+
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:0.82em; color: var(--ink-muted); margin-bottom:6px; }
+.form-group textarea, .form-group input {
+  width:100%; background: var(--bg-surface-alt); border:1px solid var(--border-soft); color: var(--ink);
+  padding:10px 12px; border-radius: var(--radius-sm); font-family: var(--font-ui); font-size:0.92em;
+  box-sizing:border-box;
+}
+.form-group textarea { resize:vertical; }
+
+.btn-group { display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; }
+.btn-action {
+  padding:11px 18px; border-radius: var(--radius-sm); border:none; cursor:pointer;
+  font-family: var(--font-ui); font-weight:600; font-size:0.88em;
+}
+.btn-guardar { background: var(--bg-surface-raised); color: var(--ink); border:1px solid var(--border-strong); }
+.btn-liberar { background: var(--teal); color:#04211c; }
+.btn-pdf { background: #d29922; color:#241c04; }
+.btn-action:disabled { opacity:0.5; cursor:not-allowed; }
+
+.estado-pill { display:inline-block; padding:3px 10px; border-radius:10px; font-size:0.78em; font-weight:600; }
+.estado-pill.borrador { background: rgba(210,153,34,0.18); color:#d29922; }
+.estado-pill.liberado { background: rgba(62,207,178,0.18); color: var(--teal); }
+
+.aviso { font-size:0.82em; color: var(--ink-muted); margin-top:14px; }
+</style>
+</head>
+<body>
+<div class="nx-main">
+  <div class="nx-content">
+    <h2 style="color: var(--teal); font-family: var(--font-display);">Reporte Radiologico</h2>
+
+    <div class="encabezado-estudio" id="encabezado">Cargando estudio...</div>
+
+    <div class="form-group">
+      <label>Tecnica</label>
+      <textarea id="f-tecnica" rows="2" placeholder="ej. Se realizan cortes axiales simples de 3mm, reconstrucciones coronal y sagital."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Hallazgos</label>
+      <textarea id="f-hallazgos" rows="8" placeholder="Describe lo observado en el estudio..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Conclusion / Impresion diagnostica</label>
+      <textarea id="f-conclusion" rows="4" placeholder="Impresion diagnostica final..."></textarea>
+    </div>
+
+    <div>Estado: <span class="estado-pill borrador" id="estado-pill">borrador</span></div>
+
+    <div class="btn-group">
+      <button class="btn-action btn-guardar" onclick="guardarReporte(false)">Guardar borrador</button>
+      <button class="btn-action btn-liberar" onclick="guardarReporte(true)">Guardar y liberar</button>
+      <button class="btn-action btn-pdf" id="btn-pdf" onclick="descargarPDF()" disabled>Descargar PDF</button>
+      <button class="btn-action" id="btn-arkani" onclick="redactarConArkani()"
+              style="background:rgba(0,255,255,0.12);color:#00e5ff;border:1px solid #00e5ff66">✨ Redactar con Arkani</button>
+      <button class="btn-action" id="btn-deshacer" onclick="deshacerArkani()" style="display:none">↩ Deshacer borrador</button>
+    </div>
+    <div class="aviso" id="aviso-arkani" style="color:#00e5ff"></div>
+    <div class="aviso" id="aviso"></div>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin;  // v6: funciona desde cualquier equipo de la red
+const TOKEN = sessionStorage.getItem('nexus_rad_token');
+const params = new URLSearchParams(window.location.search);
+const ESTUDIO_ID = params.get('id');
+
+if (!TOKEN) window.location.href = '/';
+
+async function authFetch(url, options = {}) {
+  options.headers = { ...(options.headers || {}), 'Authorization': `Bearer ${TOKEN}` };
+  const res = await fetch(url, options);
+  if (res.status === 401) { sessionStorage.clear(); window.location.href = '/'; }
+  return res;
+}
+
+let reporteActual = null;
+
+async function cargarTodo() {
+  const [resEstudios, resReporte] = await Promise.all([
+    authFetch(`${API}/pacs/worklist/`),
+    authFetch(`${API}/pacs/estudios/${ESTUDIO_ID}/reporte`),
+  ]);
+  const estudios = await resEstudios.json().catch(() => []);
+  const estudio = estudios.find(e => String(e.id) === String(ESTUDIO_ID));
+  if (estudio) {
+    document.getElementById('encabezado').innerHTML = `
+      <div><div class="etiqueta">Paciente</div><div class="valor">${estudio.paciente_nombre || '---'}</div></div>
+      <div><div class="etiqueta">Modalidad</div><div class="valor">${estudio.modalidad}</div></div>
+      <div><div class="etiqueta">Estudio</div><div class="valor">${estudio.descripcion_estudio}</div></div>
+    `;
+  }
+
+  if (resReporte.ok) {
+    reporteActual = await resReporte.json();
+    document.getElementById('f-tecnica').value = reporteActual.tecnica || '';
+    document.getElementById('f-hallazgos').value = reporteActual.hallazgos || '';
+    document.getElementById('f-conclusion').value = reporteActual.conclusion || '';
+    actualizarEstadoUI(reporteActual.estado);
+  }
+}
+
+function actualizarEstadoUI(estado) {
+  const pill = document.getElementById('estado-pill');
+  pill.className = 'estado-pill ' + estado;
+  pill.innerText = estado;
+  document.getElementById('btn-pdf').disabled = !reporteActual || !reporteActual.id;
+}
+
+async function guardarReporte(liberar) {
+  const payload = {
+    tecnica: document.getElementById('f-tecnica').value,
+    hallazgos: document.getElementById('f-hallazgos').value,
+    conclusion: document.getElementById('f-conclusion').value,
+    liberar: liberar,
+  };
+  const res = await authFetch(`${API}/pacs/estudios/${ESTUDIO_ID}/reporte`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  });
+  const aviso = document.getElementById('aviso');
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    aviso.innerText = 'Error al guardar: ' + (err.detail || res.status);
+    return;
+  }
+  reporteActual = await res.json();
+  actualizarEstadoUI(reporteActual.estado);
+  aviso.innerText = liberar ? 'Reporte liberado correctamente.' : 'Borrador guardado.';
+}
+
+// ── ARKANI: borrador de reporte a partir de TUS hallazgos (v6) ──
+let respaldoArkani = null;
+async function redactarConArkani() {
+  const hall = document.getElementById('f-hallazgos').value.trim();
+  const avisoA = document.getElementById('aviso-arkani');
+  if (hall.length < 10) { avisoA.innerText = 'Escribe o dicta primero tus hallazgos (aunque sea en notas cortas); Arkani los redacta y ordena.'; return; }
+  const btn = document.getElementById('btn-arkani');
+  btn.disabled = true; btn.innerText = '⏳ Arkani redactando...';
+  avisoA.innerText = 'Arkani esta redactando el borrador (puede tardar hasta un minuto)...';
+  const enc = document.getElementById('encabezado').innerText.split('\n').map(x => x.trim()).filter(Boolean);
+  const val = (etq) => { const i = enc.indexOf(etq); return i >= 0 ? (enc[i + 1] || '') : ''; };
+  const payload = {
+    modalidad: val('Modalidad'),
+    descripcion_estudio: val('Estudio'),
+    tecnica: document.getElementById('f-tecnica').value,
+    hallazgos: hall,
+    conclusion: document.getElementById('f-conclusion').value,
+  };
+  try {
+    const res = await authFetch(`${API}/arkani/redactar_reporte`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const d = await res.json();
+    if (!res.ok || d.error) { avisoA.innerText = '❌ ' + (d.detail || d.error || 'Arkani no respondio'); return; }
+    respaldoArkani = { tecnica: payload.tecnica, hallazgos: payload.hallazgos, conclusion: payload.conclusion };
+    if (d.tecnica) document.getElementById('f-tecnica').value = d.tecnica;
+    if (d.hallazgos) document.getElementById('f-hallazgos').value = d.hallazgos;
+    if (d.conclusion) document.getElementById('f-conclusion').value = d.conclusion;
+    document.getElementById('btn-deshacer').style.display = 'inline-block';
+    avisoA.innerText = '✨ Borrador de Arkani' + (d.herramientas && d.herramientas.length ? ' (uso: ' + d.herramientas.join(', ') + ')' : '') +
+      '. REVISALO y corrigelo antes de guardar: el reporte y la firma son tuyos.' + (d.nota ? '\n' + d.nota : '');
+  } catch (e) {
+    avisoA.innerText = '❌ No se pudo contactar a Arkani: ' + e;
+  } finally {
+    btn.disabled = false; btn.innerText = '✨ Redactar con Arkani';
+  }
+}
+function deshacerArkani() {
+  if (!respaldoArkani) return;
+  document.getElementById('f-tecnica').value = respaldoArkani.tecnica;
+  document.getElementById('f-hallazgos').value = respaldoArkani.hallazgos;
+  document.getElementById('f-conclusion').value = respaldoArkani.conclusion;
+  respaldoArkani = null;
+  document.getElementById('btn-deshacer').style.display = 'none';
+  document.getElementById('aviso-arkani').innerText = 'Se restauro tu texto original.';
+}
+
+async function descargarPDF() {
+  const res = await authFetch(`${API}/pacs/estudios/${ESTUDIO_ID}/reporte/pdf`);
+  if (!res.ok) { document.getElementById('aviso').innerText = 'No se pudo generar el PDF.'; return; }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `reporte_${ESTUDIO_ID}.pdf`; a.click();
+}
+
+cargarTodo();
+</script>
+</body>
+</html>

@@ -64,3 +64,17 @@ office_generados/
 NEXUS-LANG/taller/propuestas/
 *.nxf3
 NEXUS-LANG/respaldo_*/
+NEXUS-WORLD/unity/Library/
+NEXUS-WORLD/unity/Temp/
+NEXUS-WORLD/unity/Obj/
+NEXUS-WORLD/unity/Logs/
+NEXUS-WORLD/unity/UserSettings/
+NEXUS-WORLD/webgl/
+modelos/
+biblioteca/
+venv-entrenamiento/
+NEXUS-RAD/reportes_radiologicos/
+tmp_ocr/
+*.gguf
+*.safetensors
+*.respaldo

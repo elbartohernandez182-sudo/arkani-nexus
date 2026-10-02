@@ -42,10 +42,18 @@ MAX_RONDAS   = 5
 UMBRAL_MEMORIA = 0.55
 
 GUIA = ("[Guia interna] Tienes herramientas: buscar_memoria (tu biblioteca digerida), "
-        "leer_archivo, listar_archivos, consultar_nexus_rad, listar_habilidades, y tus "
+        "leer_archivo, listar_archivos, consultar_nexus_rad, listar_habilidades, "
+        "proyectos_del_almacen, estado_sistema, y tus "
         "habilidades aprobadas (calculos probados). Si la pregunta necesita un dato de "
         "un archivo, un calculo que tengas como habilidad o informacion de tu memoria, "
         "USA la herramienta antes de responder; nunca inventes el resultado. "
+        "Si preguntan por tu modelo, motor o hardware usa estado_sistema y reporta SOLO lo que "
+        "devuelve (sin agregar detalles como tipo de memoria o marcas que no aparezcan). "
+        "Si el mensaje no tiene una pregunta clara, pide que lo aclare en una frase. "
+        "Tu no escribes archivos directamente: si piden modificar un archivo, indica el comando "
+        "'modifica: <archivo> — <que cambiar>' (genera una propuesta que el Constructor aprueba). "
+        "Para preguntas de cultura general, ciencia, medicina, historia o personajes responde con tu propio conocimiento: no necesitas archivos ni herramientas; si no estas seguro de un nombre, fecha o dato especifico, usa buscar_web antes de responder; nunca inventes nombres ni premios. La frase no he leido ese archivo es SOLO para preguntas sobre archivos del sistema. "
+        "Nunca digas que hiciste una accion (olvidar, borrar, guardar, aprender, enviar) si no la hizo una herramienta: para olvidar indica el comando olvida: tema. Si preguntan que has aprendido usa lo_aprendido. "
         "Responde en espanol.")
 
 
@@ -74,6 +82,67 @@ def _contexto_memoria(pregunta: str) -> str:
     return "\n\n[Memoria relevante encontrada]\n" + "\n\n".join(partes)
 
 
+_PATRON_DATO = re.compile(r"qui[eé]n (es|fue|era|son|invent|cre[oó]|descubri)|m[aá]s famos|m[aá]s conocid|"
+                          r"premio|cu[aá]ndo (naci|muri|se fund)|biograf|capital de|presidente de", re.I)
+
+
+_PATRON_MEDICO = re.compile(r"[ií]ndice de|signo de|s[ií]ndrome|clasificaci[oó]n|escala de|criterios|bi-?rads|ti-?rads|"
+                            r"hallazgos|diagn[oó]stico diferencial|para qu[eé] sirve|qu[eé] es (el|la|un|una)|"
+                            r"radiol|tomograf|resonancia|ecograf|ultrasonido|rx |radiograf", re.I)
+
+
+def _contexto_wikipedia(pregunta: str):
+    """Para preguntas de personas y datos concretos, el Bibliotecario va a VARIAS
+    fuentes ANTES de contestar. Devuelve (contexto, usado, fuentes)."""
+    medico = bool(_PATRON_MEDICO.search(pregunta))
+    if not (medico or _PATRON_DATO.search(pregunta)):
+        return "", False, []
+    try:
+        texto, fuentes = H.buscar_fuentes_medicas(pregunta) if medico else H.buscar_fuentes(pregunta)
+    except Exception:
+        return "", False, []
+    if not texto:
+        return "", False, []
+    return ("\n\n[Fuentes consultadas (compara entre ellas; usa solo lo que digan; cita [n]; "
+            "si no coinciden o no responden, dilo. En temas medicos NUNCA inventes formulas, valores de corte ni "
+            "definiciones: si las fuentes no lo explican, di que no estas seguro)]\n" + texto[:3500]), True, fuentes
+
+
+PREFS_PATH = Path(__file__).resolve().parent / "preferencias_usuario.json"
+PERSONALIDADES = {
+    "formal": "Usa un tono formal y profesional.",
+    "cercano": "Usa un tono cercano y amable, como un colega de confianza.",
+    "breve": "Responde de forma breve y directa, en pocas lineas.",
+    "detallado": "Responde con detalle y explicaciones completas.",
+}
+
+
+def _personalidad() -> str:
+    try:
+        p = json.loads(PREFS_PATH.read_text(encoding="utf-8")).get("personalidad", "")
+        return PERSONALIDADES.get(p, "")
+    except Exception:
+        return ""
+
+
+_PATRON_APRENDIDO = re.compile(r"aprendiste|has aprendido|te ense[nñ]|qu[eé] sabes de nuevo|lo aprendido", re.I)
+
+
+def _norm(t: str) -> str:
+    return re.sub(r"[^a-z0-9ñ]", "", t.lower())
+
+
+def _reciente(engine, pregunta: str = "") -> str:
+    """Ultimas 3 conversaciones DESPUES del ultimo 'nueva conversacion'."""
+    try:
+        convs = engine.mem.memoria.get("conversaciones", [])
+        corte = int(engine.mem.memoria.get("corte_contexto", 0))
+        ult = [c for c in convs[corte:] if _norm(c.get("pregunta", "")) != _norm(pregunta)][-3:]
+        return "\n".join(f"Tu: {c.get('pregunta', '')[:300]}\nArkani: {c.get('respuesta', '').split(chr(10) * 2 + chr(128295))[0][:400]}"
+                         for c in ult)
+    except Exception:
+        return ""
+
 def _limpiar(texto: str) -> str:
     return re.sub(r"<think>.*?</think>", "", texto or "", flags=re.S).strip()
 
@@ -82,20 +151,24 @@ def responder(pregunta: str, engine=None) -> str:
     """Respuesta del cerebro con herramientas. Lanza excepcion si Ollama falla
     (el bridge usa entonces el engine clasico)."""
     herramientas = H.esquemas_para_modelo()
-    reciente = ""
-    if engine is not None:
-        try:
-            reciente = engine.mem.memoria_corto_plazo(n=3) or ""
-        except Exception:
-            reciente = ""
+    reciente = _reciente(engine, pregunta) if engine is not None else ""
     contenido = pregunta
     if reciente:
-        contenido += f"\n\n[Conversacion reciente]\n{reciente}"
+        contenido += f"\n\n[Conversacion reciente: usala SOLO si la pregunta actual se refiere a ella]\n{reciente}"
     contenido += _contexto_memoria(pregunta)
-    contenido += f"\n\n{GUIA}"
+    ctx_wiki, uso_wiki, fuentes = _contexto_wikipedia(pregunta)
+    contenido += ctx_wiki
+    uso_aprendido = False
+    if _PATRON_APRENDIDO.search(pregunta):
+        try:
+            contenido += "\n\n[Lo aprendido, dato actual de la herramienta lo_aprendido]\n" + H.lo_aprendido(7)
+            uso_aprendido = True
+        except Exception:
+            pass
+    contenido += f"\n\n{GUIA} {_personalidad()}"
 
     mensajes = [{"role": "user", "content": contenido}]
-    usadas = []
+    usadas = (["buscar_web"] if uso_wiki else []) + (["lo_aprendido"] if uso_aprendido else [])
     respuesta = ""
     for _ in range(MAX_RONDAS):
         msg = _chat(mensajes, herramientas)
@@ -120,6 +193,29 @@ def responder(pregunta: str, engine=None) -> str:
     if usadas:
         vistas = list(dict.fromkeys(usadas))
         respuesta += f"\n\n🔧 _Usé: {', '.join(vistas)}_"
+    if ("no he le" in respuesta.lower() and "archivo" in respuesta.lower()
+            and not re.search(r"archivo|c[oó]digo|\.py|script|config|carpeta", pregunta, re.I)):
+        # La frase de archivos se uso fuera de lugar: segunda oportunidad sin ella
+        try:
+            msg = _chat([{"role": "user", "content": contenido + "\n\n[Esta pregunta NO es sobre archivos. "
+                          "No menciones archivos. Responde directamente o usa la herramienta adecuada.]"}],
+                        herramientas)
+            if msg.get("tool_calls"):
+                for ll in msg["tool_calls"]:
+                    f = ll.get("function", {})
+                    if f.get("name") in H.HERRAMIENTAS:
+                        r = H.ejecutar(f["name"], f.get("arguments") or {}) if hasattr(H, "ejecutar") else \
+                            str(H.HERRAMIENTAS[f["name"]](**(f.get("arguments") or {})))
+                        respuesta = _limpiar(_chat([{"role": "user", "content": contenido},
+                                                    {"role": "user", "content": "[Resultado de la herramienta]\n" + str(r)[:6000]}], herramientas)
+                                             .get("content", "")) or respuesta
+                        usadas.append(f["name"])
+            elif msg.get("content"):
+                respuesta = _limpiar(msg["content"])
+        except Exception:
+            pass
+    if fuentes:
+        respuesta += "\n📚 Fuentes: " + " · ".join(f"[{i}] {t} — {u}" for i, (t, u) in enumerate(fuentes, 1))
 
     # Bitacora de conversacion (NO se "aprende" automaticamente: Fase 4, con aduana)
     if engine is not None:

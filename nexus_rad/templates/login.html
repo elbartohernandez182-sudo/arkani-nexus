@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>NEXUS RAD - Iniciar Sesion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+body { min-height: 100vh; display: flex; align-items: center; justify-content: center; background:
+  radial-gradient(circle at 20% 15%, #142238 0%, var(--bg-void) 55%); }
+.login-shell { width: 400px; }
+.login-logo { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 28px; }
+.login-logo svg { width: 30px; height: 30px; color: var(--teal); }
+.login-logo span { font-family: var(--font-display); font-size: 1.6em; font-weight: 600; letter-spacing: 0.02em; }
+.login-card { background: var(--bg-surface); border: 1px solid var(--border-soft); border-radius: 14px;
+  padding: 32px 34px; box-shadow: var(--shadow-panel); }
+.login-sub { text-align: center; color: var(--ink-muted); font-size: 0.85em; margin: -16px 0 26px; }
+.error-box { background: var(--coral-dim); color: var(--coral); border: 1px solid var(--coral);
+  padding: 10px 12px; border-radius: 8px; font-size: 0.85em; margin-top: 14px; display: none; }
+</style>
+</head>
+<body>
+<div class="login-shell">
+  <div class="login-logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2 L21 7 V17 L12 22 L3 17 V7 Z"/><path d="M12 8 V16 M8 10 V14 M16 10 V14"/></svg>
+    <span>NEXUS RAD</span>
+  </div>
+  <div class="login-card">
+    <div class="login-sub">Expediente electronico &amp; worklist radiologico</div>
+
+    <form id="login-form" onsubmit="iniciarSesion(event); return false;">
+    <div class="nx-campo">
+      <label>Usuario</label>
+      <select id="sel-tipo-usuario" onchange="cambiarFormulario()">
+        <option value="">-- Selecciona --</option>
+        <option value="paciente">Paciente</option>
+        <option value="medico">Medico</option>
+        <option value="medico_radiologo">Medico Radiologo</option>
+        <option value="epidemiologia">Epidemiologia</option>
+      </select>
+    </div>
+
+    <div id="form-paciente" style="display:none;">
+      <div class="nx-campo">
+        <label>Numero de Expediente</label>
+        <input type="text" id="p-expediente" placeholder="EXP-00001">
+        <div class="nx-hint">Lo encuentras en tu receta o en la ficha que te dio tu medico.</div>
+      </div>
+    </div>
+
+    <div id="form-medico" style="display:none;">
+      <div class="nx-campo">
+        <label>Nombre completo</label>
+        <input type="text" id="m-nombre" placeholder="Dr. Nombre Apellido">
+      </div>
+      <div class="nx-campo">
+        <label>Cedula Profesional</label>
+        <input type="text" id="m-cedula" placeholder="1234567">
+        <div class="nx-hint">Primera vez: se registra a tu nombre. Siguientes veces: debe coincidir. No se verifica contra la SEP.</div>
+      </div>
+      <div class="nx-campo">
+        <label>Especialidad</label>
+        <input type="text" id="m-especialidad" placeholder="ej. Medicina Radiologica">
+      </div>
+    </div>
+
+    <div class="nx-campo" id="box-almacenamiento" style="display:none;">
+      <label>Guardar mis archivos en</label>
+      <select id="sel-almacenamiento">
+        <option value="servidor">Solo en el Servidor Arkani (compartido, recomendado)</option>
+        <option value="local">Servidor Arkani + descargar copia a este dispositivo</option>
+      </select>
+      <div class="nx-hint">El servidor SIEMPRE guarda una copia para poder compartir el expediente. Esto solo decide si ADEMAS quieres una copia aqui.</div>
+    </div>
+
+    <button type="submit" class="nx-btn nx-btn-primario nx-btn-bloque" id="btn-entrar" style="display:none; margin-top:6px;">Entrar</button>
+    </form>
+    <div class="error-box" id="error-box"></div>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin;  // v6: funciona desde cualquier equipo de la red
+
+function cambiarFormulario() {
+  const tipo = document.getElementById('sel-tipo-usuario').value;
+  document.getElementById('form-paciente').style.display = tipo === 'paciente' ? 'block' : 'none';
+  document.getElementById('form-medico').style.display = (tipo === 'medico' || tipo === 'medico_radiologo' || tipo === 'epidemiologia') ? 'block' : 'none';
+  document.getElementById('box-almacenamiento').style.display = tipo ? 'block' : 'none';
+  document.getElementById('btn-entrar').style.display = tipo ? 'block' : 'none';
+  document.getElementById('error-box').style.display = 'none';
+}
+
+function mostrarError(msg) {
+  const box = document.getElementById('error-box');
+  box.innerText = msg;
+  box.style.display = 'block';
+}
+
+async function iniciarSesion(event) {
+  if (event) event.preventDefault();
+  const tipo = document.getElementById('sel-tipo-usuario').value;
+  const almacenamiento = document.getElementById('sel-almacenamiento').value;
+  let url, payload;
+
+  if (tipo === 'paciente') {
+    const exp = document.getElementById('p-expediente').value.trim();
+    if (!exp) { mostrarError('Escribe tu numero de expediente'); return; }
+    url = `${API}/auth/login_paciente`;
+    payload = { numero_expediente: exp };
+  } else {
+    const nombre = document.getElementById('m-nombre').value.trim();
+    const cedula = document.getElementById('m-cedula').value.trim();
+    const especialidad = document.getElementById('m-especialidad').value.trim();
+    if (!nombre || !cedula) { mostrarError('Completa nombre y cedula profesional'); return; }
+    url = `${API}/auth/login_medico`;
+    payload = { nombre, cedula, rol: tipo, especialidad };
+  }
+
+  try {
+    const res = await fetch(url, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) { mostrarError(data.detail || 'Error al iniciar sesion'); return; }
+
+    sessionStorage.setItem('nexus_rad_token', data.token);
+    sessionStorage.setItem('nexus_rad_rol', data.rol);
+    sessionStorage.setItem('nexus_rad_nombre', data.nombre);
+    sessionStorage.setItem('nexus_rad_almacenamiento', almacenamiento);
+    if (data.usuario_id) sessionStorage.setItem('nexus_rad_usuario_id', data.usuario_id);
+    if (data.paciente_id) sessionStorage.setItem('nexus_rad_paciente_id', data.paciente_id);
+
+    // El radiologo entra directo al Worklist PACS, epidemiologia a su panel, los demas al expediente
+    window.location.href = (data.rol === 'medico_radiologo') ? 'estudios.html'
+      : (data.rol === 'epidemiologia') ? 'epidemiologia.html' : 'expediente.html';
+  } catch (e) {
+    mostrarError('No se pudo conectar con NEXUS-RAD (' + API + '). Esta corriendo el servidor?');
+  }
+}
+</script>
+</body>
+</html>

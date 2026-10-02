@@ -14,6 +14,7 @@ Enrutador del chat. Cambios frente a v1.3:
 Si el cerebro falla, se usa el engine clasico: el chat nunca se queda mudo.
 """
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -55,6 +56,10 @@ def decidir_modo(pregunta):
     p = pregunta.lower().strip()
     if p.startswith("agente:"):
         return "AGENTE"
+    if p.startswith(("modifica:", "edita:", "modificar:", "editar:")):
+        return "CAMBIO"
+    if re.fullmatch(r"sobre el m[oó]dulo [\w\-]+:?\s*", p):
+        return "VACIO"
     if any(k in p for k in KEYWORDS_LISTAR):
         return "LISTAR"
     if any(k in p for k in KEYWORDS_EVOLVE):
@@ -104,6 +109,27 @@ def _taller(pregunta):
             f"(terminal: python3 arkani_taller.py --aprobar {nombre})")
 
 
+def _cambio(pregunta):
+    cuerpo = pregunta.split(':', 1)[1].strip()
+    m = re.match(r"([\w\-./]+\.\w+)\s*[—–\-:,]*\s*(.*)", cuerpo, re.S)
+    if not m or len(m.group(2).strip()) < 8:
+        return ("Formato: modifica: <archivo> — <que cambiar>\n"
+                "Ejemplo: modifica: arkani_finetune_v2.py — actualizalo para qwen3 en la GPU RX 9060 XT")
+    try:
+        from arkani_taller import proponer_cambio
+    except Exception as e:
+        return f"El taller no esta disponible: {e}"
+    r = proponer_cambio(m.group(1), m.group(2).strip())
+    if r.get("error"):
+        return f"❌ {r['error']}"
+    avisos = "".join(f"\n⚠ {a}" for a in r["avisos"])
+    return (f"🛠️ Propuesta de cambio para **{Path(r['archivo']).name}**: {r['resumen']} "
+            f"(+{r['agregadas']} / -{r['quitadas']} lineas){avisos}\n\n"
+            f"```diff\n{r['diff'][:3000]}\n```\n"
+            f"No se ha tocado el archivo. Revisalo y aplicalo en EDITOR → Propuestas "
+            f"(terminal: python3 arkani_taller.py --aprobar-cambio {r['carpeta']})")
+
+
 def _listar(pregunta):
     from arkani_habilidades import listar_archivos
     carpeta = "NEXUS-LANG"
@@ -116,7 +142,41 @@ def _listar(pregunta):
     return listar_archivos(carpeta)
 
 
+_OLVIDAR = re.compile(r"^\s*(olvidar|olvida|olv[ií]date de|desaprender|desaprende)\s*:?\s*(.*)$", re.I | re.S)
+
+
+def _olvidar(tema, engine):
+    """Olvidar de verdad: conversaciones, hechos del engine y conocimiento aprendido."""
+    t = tema.strip().strip('"').strip()
+    if t.lower() not in ("conversaciones", "todo memoria"):
+        t = re.sub(r"^((la|el|lo|las|los)\s+|de\s+|sobre\s+|conversaci[oó]n(es)?\s+(de\s+|sobre\s+)?)+", "", t,
+                   flags=re.I).strip()
+    if not t:
+        return "¿Qué quieres que olvide? Ejemplo: olvida: IMSS   ·   olvida: conversaciones"
+    if t.lower() in ("conversaciones", "todo memoria"):
+        return engine.chat(f"olvida: {t}") if engine else "Engine no disponible"
+    partes = []
+    try:
+        from arkani_conversaciones import desaprender
+        n = desaprender(engine, tema=t) if engine else 0
+        partes.append(f"🧹 Quité {n} conocimiento(s) verificado(s) sobre «{t}» de la memoria fractal.")
+    except Exception as e:
+        partes.append(f"(no pude revisar la memoria verificada: {e})")
+    try:
+        if engine:
+            r = engine.chat(f"olvida: {t}")
+            if r and not r.lower().startswith("no encontr"):
+                partes.append(r)
+    except Exception:
+        pass
+    partes.append("Ojo: si es información pública, puedo volver a encontrarla en internet si me lo preguntas.")
+    return "\n".join(p for p in partes if p)
+
+
 def procesar(pregunta, engine=None):
+    m = _OLVIDAR.match(pregunta)
+    if m:
+        return _olvidar(m.group(2), engine)
     modo = decidir_modo(pregunta)
 
     if modo == "LISTAR":
@@ -127,6 +187,12 @@ def procesar(pregunta, engine=None):
 
     if modo == "TALLER":
         return _taller(pregunta)
+
+    if modo == "CAMBIO":
+        return _cambio(pregunta)
+
+    if modo == "VACIO":
+        return "¿Qué quieres saber o hacer con ese módulo? Escribe tu pregunta después de los dos puntos."
 
     if modo == "EVOLVE" and EVOLVE_DISPONIBLE:
         try:
@@ -176,7 +242,7 @@ def estado_bridge():
         n_hab = contar_habilidades()
     except Exception:
         n_hab = 0
-    return {"bridge": "ONLINE", "version": "2.0", "nexus_rad": rad_ok,
+    return {"bridge": "ONLINE", "version": "2.1", "nexus_rad": rad_ok,
             "evolve": EVOLVE_DISPONIBLE, "habilidades": n_hab}
 
 

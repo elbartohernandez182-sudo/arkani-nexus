@@ -113,7 +113,12 @@ REINTENTOS          = 3
 TEMPERATURAS        = [0.2, 0.5, 0.8]
 TIMEOUT_OLLAMA      = 300
 EXTENSIONES         = {".txt", ".md", ".py", ".pdf", ".json", ".nl"}
+# Modo INDICE (codigo de proyectos): sin traduccion a fractal, solo ubicacion + embedding.
+EXTENSIONES_INDICE  = EXTENSIONES | {".cs", ".js", ".ts", ".html", ".css", ".sh", ".java",
+                                     ".cpp", ".c", ".h", ".sql", ".yaml", ".yml", ".ini", ".cfg"}
 IGNORAR_DIRS        = {"venv", ".git", "__pycache__", "node_modules", "memoria_fractal",
+                       "Library", "Temp", "Obj", "Logs", "Build", "almacen_fractal", "office_generados",
+                       "propuestas", "respaldo_v5", "respaldo_fase1", "legado",
                        "visor_temp", "dicom_raw", "dicom_nxf", "arkani_logs"}
 
 
@@ -386,8 +391,10 @@ def _firma(ruta: Path) -> str:
 
 def digerir_archivo(ruta: Path, modelo: str = MODELO, desde: int = 0,
                     hasta: int = None, prueba: bool = False,
-                    verbose: bool = True, fuente: str = None) -> dict:
-    """Digiere un archivo completo. Devuelve estadisticas."""
+                    verbose: bool = True, fuente: str = None, indexar: bool = False) -> dict:
+    """Digiere un archivo completo. Devuelve estadisticas.
+    indexar=True: modo rapido para codigo de proyectos (sin LLM): guarda cada
+    fragmento con su embedding para que Arkani SEPA DONDE esta cada cosa."""
     fuente = fuente or str(ruta)
     texto = leer_archivo(ruta)
     stats = {"archivo": fuente, "fragmentos": 0, "ok": 0, "rechazados": 0,
@@ -404,6 +411,19 @@ def digerir_archivo(ruta: Path, modelo: str = MODELO, desde: int = 0,
         id_frag = _id_fragmento(fuente, frag)
         if not prueba and ya_digerido(id_frag):
             stats["ya_estaban"] += 1
+            continue
+        if indexar:
+            if not prueba:
+                try:
+                    memoria().upsert(ids=[id_frag], embeddings=[embeber([frag])[0]], documents=[frag],
+                                     metadatas=[{"fuente": fuente, "indice": idx, "nodo": "",
+                                                 "hash": id_frag, "nodos": 0, "instruction": "",
+                                                 "modelo": "indice", "tipo": "codigo",
+                                                 "fecha": datetime.now().strftime("%Y-%m-%d %H:%M")}])
+                    stats["ok"] += 1
+                except Exception as e:
+                    stats["rechazados"] += 1
+                    print(f"  [WARN] no se indexo el fragmento {idx}: {e}")
             continue
         print(f"  [{idx + 1:4d}] LINK → {modelo} ...", end=" ", flush=True)
         par, info = traducir(frag, modelo)
@@ -433,13 +453,14 @@ def digerir_archivo(ruta: Path, modelo: str = MODELO, desde: int = 0,
     return stats
 
 
-def recorrer_carpeta(carpeta: Path, modelo: str = MODELO, prueba: bool = False) -> dict:
+def recorrer_carpeta(carpeta: Path, modelo: str = MODELO, prueba: bool = False,
+                     indexar: bool = False) -> dict:
     """Digiere todos los archivos de una carpeta que sean nuevos o hayan cambiado."""
     registro = _cargar_registro()
     total = {"archivos": 0, "ok": 0, "rechazados": 0, "omitidos": 0}
     archivos = sorted(
         p for p in carpeta.rglob("*")
-        if p.is_file() and p.suffix.lower() in EXTENSIONES
+        if p.is_file() and p.suffix.lower() in (EXTENSIONES_INDICE if indexar else EXTENSIONES)
         and not any(parte in IGNORAR_DIRS for parte in p.parts)
     )
     print(f"\n🗂  {carpeta}: {len(archivos)} archivos candidatos")
@@ -448,7 +469,7 @@ def recorrer_carpeta(carpeta: Path, modelo: str = MODELO, prueba: bool = False) 
         if registro.get(clave, {}).get("firma") == firma:
             total["omitidos"] += 1
             continue
-        s = digerir_archivo(ruta, modelo, prueba=prueba, verbose=False)
+        s = digerir_archivo(ruta, modelo, prueba=prueba, verbose=False, indexar=indexar)
         total["archivos"] += 1
         total["ok"] += s["ok"]
         total["rechazados"] += s["rechazados"]
@@ -519,6 +540,9 @@ if __name__ == "__main__":
     ap.add_argument("--prueba", action="store_true",
                     help="Traduce y muestra, pero no guarda nada")
     ap.add_argument("-n", type=int, default=5, help="Resultados para --buscar")
+    ap.add_argument("--indexar", action="store_true",
+                    help="Modo rapido para codigo de proyectos: sin traducir a fractal, "
+                         "solo ubicacion + embedding (miles de fragmentos por hora)")
     a = ap.parse_args()
 
     print("=" * 64)
@@ -558,7 +582,7 @@ if __name__ == "__main__":
         print(f"[ERROR] No es una carpeta: {carpeta}")
         sys.exit(1)
     while True:
-        recorrer_carpeta(carpeta, a.modelo, prueba=a.prueba)
+        recorrer_carpeta(carpeta, a.modelo, prueba=a.prueba, indexar=a.indexar)
         if not a.vigilar:
             break
         print(f"\n💤 Vigilando... siguiente revision en {a.vigilar}s (Ctrl+C para salir)")
