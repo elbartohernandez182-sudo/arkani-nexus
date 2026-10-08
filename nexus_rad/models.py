@@ -44,6 +44,7 @@ class Paciente(Base):
     """Ficha de Identificacion (seccion 1 de la historia clinica)."""
     __tablename__ = "pacientes"
     id = Column(Integer, primary_key=True, index=True)
+    unidad_id = Column(Integer, ForeignKey("unidades_medicas.id"), index=True, nullable=True)
     numero_expediente = Column(String, unique=True, index=True)  # Ej: EXP-00001
     nombre = Column(String, nullable=False)
     fecha_nacimiento = Column(String, nullable=True)
@@ -253,6 +254,7 @@ class Electrocardiograma(Base):
 class EstudioPACS(Base):
     __tablename__ = "estudios_pacs"
     id = Column(Integer, primary_key=True, index=True)
+    unidad_id = Column(Integer, ForeignKey("unidades_medicas.id"), index=True, nullable=True)
     accession_number = Column(String, unique=True, index=True)  # ID unico PACS
     paciente_id = Column(Integer, ForeignKey("pacientes.id"))
     modalidad = Column(String, nullable=False)  # DX, CT, MR, US, etc.
@@ -285,3 +287,41 @@ class EstudioPACS(Base):
     def paciente_numero_expediente(self):
         return self.paciente.numero_expediente if self.paciente else None
 
+
+
+
+# ── UNIDADES MÉDICAS (v2) ─────────────────────────────────────────────────
+class UnidadMedica(Base):
+    """Hospital, clínica, consultorio o gabinete. Todo dato clínico pertenece a una unidad."""
+    __tablename__ = "unidades_medicas"
+    id = Column(Integer, primary_key=True, index=True)
+    nombre = Column(String, nullable=False)
+    tipo = Column(String, default="consultorio")
+    clues = Column(String, nullable=True)
+    razon_social = Column(String, nullable=True)
+    rfc = Column(String, nullable=True)
+    direccion = Column(String, nullable=True)
+    municipio = Column(String, nullable=True)
+    estado = Column(String, nullable=True)
+    codigo_postal = Column(String, nullable=True)
+    telefono = Column(String, nullable=True)
+    correo = Column(String, nullable=True)
+    responsable_sanitario = Column(String, nullable=True)
+    cedula_responsable = Column(String, nullable=True)
+    logo_ruta = Column(String, nullable=True)
+    color_primario = Column(String, default="#0b5ed7")
+    color_secundario = Column(String, default="#00b3a4")
+    encabezado_reporte = Column(Text, nullable=True)
+    pie_reporte = Column(Text, nullable=True)
+    activa = Column(Boolean, default=True)
+    fecha_alta = Column(String, nullable=True)
+
+
+class UsuarioUnidad(Base):
+    """Rol de cada usuario en cada unidad: admin_unidad, radiologo, medico_referente, tecnico, recepcion."""
+    __tablename__ = "usuario_unidad"
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    unidad_id = Column(Integer, ForeignKey("unidades_medicas.id"), nullable=False)
+    rol = Column(String, default="radiologo")
+    activo = Column(Boolean, default=True)

@@ -1,0 +1,64 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXUS-RAD · Unidad Médica</title><link rel="stylesheet" href="/static/theme.css">
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#0f1520;color:#e6edf3}
+header{display:flex;gap:12px;align-items:center;padding:12px 18px;background:#121a27;border-bottom:2px solid var(--c,#0b5ed7)}
+header img{height:40px} h1{font-size:18px;margin:0;flex:1} select,input,textarea,button{font:inherit}
+select,input,textarea{background:#0b111b;color:#e6edf3;border:1px solid #2b3647;border-radius:6px;padding:7px}
+button{background:var(--c,#0b5ed7);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+nav{display:flex;gap:4px;padding:8px 18px;background:#121a27} nav button{background:#1c2636} nav button.on{background:var(--c,#0b5ed7)}
+main{padding:18px;max-width:1000px} .panel{display:none} .panel.on{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px} label{font-size:12px;color:#9fb0c7;display:block}
+table{width:100%;border-collapse:collapse} td,th{padding:7px;border-bottom:1px solid #22304a;text-align:left;font-size:14px}
+.msg{margin:10px 0;color:#7ee2b8} a{color:#7cc4ff}
+</style></head><body>
+<header><img id="logo" alt="" style="display:none"><h1 id="titulo">Unidad Médica</h1>
+<select id="selUnidad"></select><a href="/estudios.html">← Worklist</a></header>
+<nav><button data-p="buscar" class="on">🔎 Buscador</button><button data-p="datos">🏥 Datos</button>
+<button data-p="personal">👥 Personal</button><button data-p="marca">🎨 Personalización</button><button data-p="nueva">➕ Nueva unidad</button></nav>
+<main>
+<section id="buscar" class="panel on"><input id="q" placeholder="Nombre, expediente, accession, modalidad…" style="width:70%">
+ <button onclick="buscar()">Buscar</button><div id="res"></div></section>
+<section id="datos" class="panel"><div class="grid" id="formDatos"></div><p><button onclick="guardar()">Guardar datos</button></p><div class="msg" id="mDatos"></div></section>
+<section id="personal" class="panel"><table id="tPersonal"></table><h3>Agregar / cambiar rol (usuario ya registrado)</h3>
+ <input id="pCed" placeholder="Cédula"> <select id="pRol"><option>radiologo</option><option>medico_referente</option><option>tecnico</option><option>recepcion</option><option>admin_unidad</option></select>
+ <button onclick="asignar()">Asignar</button><div class="msg" id="mPers"></div></section>
+<section id="marca" class="panel"><label>Logo (PNG/JPG)</label><input type="file" id="fLogo" accept=".png,.jpg,.jpeg"> <button onclick="logo()">Subir logo</button>
+ <div class="grid" style="margin-top:12px"><div><label>Color principal</label><input type="color" id="cP"></div><div><label>Color secundario</label><input type="color" id="cS"></div></div>
+ <label>Encabezado del reporte</label><textarea id="enc" rows="2" style="width:100%"></textarea>
+ <label>Pie del reporte</label><textarea id="pie" rows="2" style="width:100%"></textarea>
+ <p><button onclick="guardarMarca()">Guardar personalización</button></p><div class="msg" id="mMarca"></div></section>
+<section id="nueva" class="panel"><input id="nNom" placeholder="Nombre de la unidad" style="width:50%"> <select id="nTipo"><option>hospital</option><option>clinica</option><option>consultorio</option><option>gabinete</option></select>
+ <input id="nClues" placeholder="CLUES (opcional)"> <button onclick="nueva()">Crear</button><div class="msg" id="mNueva"></div></section>
+</main>
+<script>
+const TOKEN=sessionStorage.getItem('nexus_rad_token'); if(!TOKEN) location.href='/';
+const H={'Authorization':'Bearer '+TOKEN,'Content-Type':'application/json'};
+const api=async(u,o={})=>{const r=await fetch(u,{headers:H,...o});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||r.status);return d;};
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let U=null; const CAMPOS=[['nombre','Nombre'],['tipo','Tipo'],['clues','CLUES'],['razon_social','Razón social'],['rfc','RFC'],['direccion','Dirección'],
+['municipio','Municipio'],['estado','Estado'],['codigo_postal','C.P.'],['telefono','Teléfono'],['correo','Correo'],['responsable_sanitario','Responsable sanitario'],['cedula_responsable','Cédula del responsable']];
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.panel').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById(b.dataset.p).classList.add('on');if(b.dataset.p==='personal')verPersonal();});
+async function cargar(){const d=await api('/api/unidades/mias');const s=document.getElementById('selUnidad');
+ s.innerHTML=d.unidades.map(u=>`<option value="${u.id}">${esc(u.nombre)} · ${esc(u.rol)}</option>`).join('')||'<option>Sin unidad asignada</option>';
+ if(d.activa>0)s.value=d.activa; s.onchange=async()=>{await api('/api/unidades/activa',{method:'POST',body:JSON.stringify({unidad_id:+s.value})});unidad();};
+ if(d.unidades.length){ if(!(d.activa>0))await api('/api/unidades/activa',{method:'POST',body:JSON.stringify({unidad_id:+s.value})}); unidad(); }}
+async function unidad(){U=await api('/api/unidades/'+document.getElementById('selUnidad').value);
+ document.getElementById('titulo').textContent=U.nombre; document.body.style.setProperty('--c',U.color_primario||'#0b5ed7');
+ const L=document.getElementById('logo'); if(U.logo_ruta){L.src='/static/logos/'+U.logo_ruta.split('/').pop()+'?'+Date.now();L.style.display='';}else L.style.display='none';
+ document.getElementById('formDatos').innerHTML=CAMPOS.map(([k,t])=>`<div><label>${t}</label><input id="f_${k}" value="${esc(U[k])}" style="width:95%"></div>`).join('');
+ cP.value=U.color_primario||'#0b5ed7'; cS.value=U.color_secundario||'#00b3a4'; enc.value=U.encabezado_reporte||''; pie.value=U.pie_reporte||'';}
+async function buscar(){const d=await api('/api/buscar?q='+encodeURIComponent(q.value));
+ res.innerHTML='<h3>Pacientes</h3><table>'+d.pacientes.map(p=>`<tr><td>${esc(p.expediente)}</td><td><a href="/expediente.html?paciente_id=${p.id}">${esc(p.nombre)}</a></td></tr>`).join('')+'</table>'+
+ '<h3>Estudios</h3><table>'+d.estudios.map(e=>`<tr><td>${esc(e.modalidad)}</td><td>${esc(e.descripcion)}</td><td>${esc(e.accession)}</td><td>${esc(e.estado)}</td></tr>`).join('')+'</table>';}
+q.addEventListener('keydown',e=>{if(e.key==='Enter')buscar();});
+async function guardar(){const datos={};CAMPOS.forEach(([k])=>datos[k]=document.getElementById('f_'+k).value);
+ try{await api('/api/unidades/'+U.id,{method:'PUT',body:JSON.stringify(datos)});mDatos.textContent='✅ Guardado';unidad();cargar();}catch(e){mDatos.textContent='🔒 '+e.message;}}
+async function guardarMarca(){try{await api('/api/unidades/'+U.id,{method:'PUT',body:JSON.stringify({color_primario:cP.value,color_secundario:cS.value,encabezado_reporte:enc.value,pie_reporte:pie.value})});mMarca.textContent='✅ Guardado';unidad();}catch(e){mMarca.textContent='🔒 '+e.message;}}
+async function logo(){const f=fLogo.files[0];if(!f)return;const fd=new FormData();fd.append('archivo',f);
+ const r=await fetch('/api/unidades/'+U.id+'/logo',{method:'POST',headers:{'Authorization':'Bearer '+TOKEN},body:fd});mMarca.textContent=r.ok?'✅ Logo actualizado':'🔒 No se pudo subir';unidad();}
+async function verPersonal(){try{const d=await api('/api/unidades/'+U.id+'/personal');tPersonal.innerHTML='<tr><th>Nombre</th><th>Cédula</th><th>Rol</th></tr>'+d.personal.map(p=>`<tr><td>${esc(p.nombre)}</td><td>${esc(p.cedula)}</td><td>${esc(p.rol)}${p.activo?'':' (inactivo)'}</td></tr>`).join('');}catch(e){tPersonal.innerHTML='<tr><td>🔒 '+esc(e.message)+'</td></tr>';}}
+async function asignar(){try{await api('/api/unidades/'+U.id+'/personal',{method:'POST',body:JSON.stringify({cedula:pCed.value,rol:pRol.value})});mPers.textContent='✅ Asignado';verPersonal();}catch(e){mPers.textContent='⚠ '+e.message;}}
+async function nueva(){try{const d=await api('/api/unidades/nueva',{method:'POST',body:JSON.stringify({nombre:nNom.value,tipo:nTipo.value,clues:nClues.value})});mNueva.textContent='✅ Unidad creada (id '+d.id+'). Ya aparece en el selector.';cargar();}catch(e){mNueva.textContent='🔒 '+e.message;}}
+cargar().catch(e=>{document.getElementById('res').textContent='⚠ '+e.message;});
+</script></body></html>

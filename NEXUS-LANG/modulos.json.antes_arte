@@ -1,0 +1,60 @@
+{
+  "rad": {
+    "nombre": "NEXUS-RAD",
+    "puerto": 8090,
+    "salud": "/",
+    "ruta": "/",
+    "descripcion": "Expediente + visor DICOM. Arkani: reportes, mediciones, worklist.",
+    "api_key": "a02a4a1f01cfe51cdfccde87c7b721e8"
+  },
+  "world": {
+    "nombre": "NEXUS-WORLD",
+    "puerto": null,
+    "salud": "/",
+    "ruta": "/",
+    "descripcion": "Plataforma multiusuario con avatares (primos).",
+    "api_key": "c895cca7fc63ad248fea37a616402552"
+  },
+  "sam": {
+    "nombre": "SAM",
+    "puerto": null,
+    "salud": "/",
+    "ruta": "/",
+    "descripcion": "Creador de aplicaciones y juegos. Usa el Taller de Arkani.",
+    "api_key": "9d8d3fbcb6a408f4136b89a92d697c95"
+  },
+  "office": {
+    "nombre": "NEXUS-OFFICE",
+    "puerto": null,
+    "salud": "/",
+    "ruta": "/",
+    "descripcion": "Documentos Word/Excel/PowerPoint.",
+    "api_key": "d72547a2a1ded306b795bf4a204c2ac3"
+  },
+  "car": {
+    "nombre": "NEXUS-CAR",
+    "puerto": null,
+    "salud": "/",
+    "ruta": "/",
+    "descripcion": "Asistente vehicular por voz (estilo CarPlay).",
+    "api_key": "7f33d88aceb0433f3f2c5d4d1aad623d"
+  },
+  "pack": {
+    "nombre": "NEXUS-PACK",
+    "puerto": null,
+    "salud": "/",
+    "ruta": "/",
+    "descripcion": "Compresor .nxf (integrado en esta pagina).",
+    "api_key": "306d70cfae44305242ba716db377dd13"
+  },
+  "beta_dail": {
+    "nombre": "beta_dail",
+    "puerto": 0,
+    "api_key": "ac05bc89de701cc4d1f5f720ed21f17e"
+  },
+  "beta_cesar": {
+    "nombre": "beta_cesar",
+    "puerto": 0,
+    "api_key": "1c455f22ca8486c99b1fd8ba8bb8b810"
+  }
+}

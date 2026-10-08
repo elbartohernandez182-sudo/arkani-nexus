@@ -81,6 +81,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# ── UNIDADES MÉDICAS (v2): filtro por unidad, buscador, administración ──
+import unidades
+app.middleware("http")(unidades.middleware_unidad)
+app.include_router(unidades.router)
+app.include_router(unidades.buscador)
+
+
+@app.get("/unidad.html")
+def pagina_unidad():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "templates", "unidad.html"))
+
+
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
 
 # ── ENLACE CON ARKANI (v6) ─────────────────────────────────────

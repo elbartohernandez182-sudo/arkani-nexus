@@ -1,0 +1,8 @@
+{
+  "telegram_token": "PEGA_AQUI_EL_TOKEN_DE_BOTFATHER",
+  "chats_permitidos": [],
+  "arkani_key": "PEGA_AQUI_LA_LLAVE_DEL_MODULO_agent",
+  "office_url": "http://127.0.0.1:8095",
+  "arkani_url": "http://127.0.0.1:8081/api/modulo/chat",
+  "whisper_modelo": "small"
+}

@@ -172,7 +172,7 @@ def responder(pregunta: str, engine=None) -> str:
     respuesta = ""
     for _ in range(MAX_RONDAS):
         msg = _chat(mensajes, herramientas)
-        llamadas = msg.get("tool_calls") or []
+        llamadas = msg.get("tool_calls") or _llamadas_en_texto(msg.get("content", ""))
         if not llamadas:
             respuesta = _limpiar(msg.get("content", ""))
             break
@@ -236,3 +236,19 @@ if __name__ == "__main__":
         print('Uso: python3 arkani_cerebro.py "tu pregunta"')
         sys.exit(1)
     print(responder(" ".join(sys.argv[1:])))
+
+
+def _llamadas_en_texto(texto: str):
+    """Si el modelo escribió {"name": ..., "arguments": {...}} como texto, lo convierte en llamada real."""
+    import json as _j, re as _r
+    t = _r.sub(r"^```(?:json)?|```$", "", (texto or "").strip(), flags=_r.M).strip()
+    t = _r.sub(r"^<tool_call>|</tool_call>$", "", t).strip()
+    if not (t.startswith("{") and '"name"' in t):
+        return []
+    try:
+        d = _j.loads(t)
+    except Exception:
+        return []
+    if isinstance(d, dict) and d.get("name") in H.HERRAMIENTAS:
+        return [{"function": {"name": d["name"], "arguments": d.get("arguments") or {}}}]
+    return []

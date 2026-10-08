@@ -1442,6 +1442,13 @@ try:
 except Exception as _e:
     print(f"⚠️ Gestor de conversaciones no disponible: {_e}")
 
+# ── CUENTAS Y ROLES (Alpha / Manager) ──
+try:
+    from arkani_cuentas import registrar as _cuentas
+    _cuentas(app, socketio, on_mensaje=on_mensaje, on_cambio=on_cambio_iniciar)
+except Exception as _e:
+    print(f"⚠️ Cuentas no disponibles: {_e}")
+
 if __name__ == '__main__':
     print("\n" + "=" * 50)
     print("  ARKANI WEB v4.0 - Panel de Control")

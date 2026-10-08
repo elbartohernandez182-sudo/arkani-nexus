@@ -74,7 +74,8 @@ OLLAMA          = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip
 MODELO          = os.environ.get("ARKANI_MODELO_TALLER", "qwen3:14b")
 MAX_INTENTOS    = 4
 TIMEOUT_LLM     = 300
-TIMEOUT_SANDBOX = 30
+TIMEOUT_SANDBOX = int(os.environ.get("ARKANI_SANDBOX_TIEMPO", "30"))
+SANDBOX_MEMORIA = os.environ.get("ARKANI_SANDBOX_MEMORIA", "512m")
 
 IMAGEN_BASE     = "python:3.12-slim"
 IMAGEN_ARKANI   = "arkani-sandbox:latest"
@@ -139,6 +140,8 @@ def _imagen_existe(imagen: str) -> bool:
 
 
 def imagen_sandbox() -> str:
+    if os.environ.get("ARKANI_SANDBOX_IMAGEN"):
+        return os.environ["ARKANI_SANDBOX_IMAGEN"]
     return IMAGEN_ARKANI if _imagen_existe(IMAGEN_ARKANI) else IMAGEN_BASE
 
 
@@ -167,7 +170,7 @@ def ejecutar_en_sandbox(modulo: str, pruebas: str) -> dict:
 
         cmd = ["docker", "run", "--rm", "--name", nombre_cont,
                "--network", "none",               # sin internet
-               "--memory", "512m", "--cpus", "1", "--pids-limit", "64",
+               "--memory", SANDBOX_MEMORIA, "--cpus", "1", "--pids-limit", "64",
                "--read-only", "--tmpfs", "/tmp:size=64m",
                "--security-opt", "no-new-privileges",
                "--user", "65534:65534",            # usuario 'nobody'

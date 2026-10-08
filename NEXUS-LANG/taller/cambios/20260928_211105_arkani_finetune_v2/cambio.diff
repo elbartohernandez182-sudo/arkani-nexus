@@ -1,9 +1,0 @@
---- a/arkani_finetune_v2.py
-+++ b/arkani_finetune_v2.py
-@@ -4,5 +4,5 @@
- ============================================================
- Versión diseñada específicamente para:
--  Hardware:  Intel Core i5-8350U / VM Ubuntu con 8GB RAM
-+  Hardware:  AMD Ryzen 9 5900XT / RX 9060 XT 16GB
-   Sin GPU:   No requiere CUDA, ROCm, ni bitsandbytes
-   Framework: HuggingFace Transformers puro + PEFT (LoRA)

@@ -46,12 +46,26 @@ def desaprender(arkani, tema: str = "", cid: str = "") -> int:
     return len(borrar)
 
 
+def _visible(c) -> bool:
+    """Con cuentas activas, un manager solo ve SUS conversaciones; Alpha ve todas."""
+    try:
+        import arkani_cuentas as AC
+        if not AC.activas():
+            return True
+        u, d = AC.usuario_actual()
+        return bool(d) and (d.get("rol") == "alpha" or c.get("usuario") == u)
+    except Exception:
+        return True
+
+
 def registrar(app, arkani):
     def convs():
         return arkani.mem.memoria.setdefault("conversaciones", [])
 
     def buscar(cid):
         for c in convs():
+            if not _visible(c):
+                continue
             if _id(c) == cid:
                 return c
         return None
@@ -62,6 +76,8 @@ def registrar(app, arkani):
             return jsonify({"conversaciones": []})
         salida = []
         for c in reversed(convs()):
+            if not _visible(c):
+                continue
             salida.append({"id": _id(c), "fecha": c.get("fecha", ""),
                            "titulo": c.get("titulo") or c.get("pregunta", "")[:60],
                            "pregunta": c.get("pregunta", "")[:200],
@@ -82,7 +98,7 @@ def registrar(app, arkani):
     def conv_borrar():
         ids = set((request.json or {}).get("ids", []))
         antes = len(convs())
-        arkani.mem.memoria["conversaciones"] = [c for c in convs() if _id(c) not in ids]
+        arkani.mem.memoria["conversaciones"] = [c for c in convs() if not (_id(c) in ids and _visible(c))]
         arkani.mem.guardar()
         return jsonify({"ok": True, "borradas": antes - len(convs())})
 

@@ -1,0 +1,111 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXUS-OFFICE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+<style>
+:root{--a:#7c4dff;--b:#00c2a8}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#f4f5fb;color:#1d2233}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff}
+header h1{font-size:18px;margin:0;flex:1} input,select,button,textarea{font:inherit}
+.tabs{display:flex;gap:6px;padding:8px 18px;background:#fff;border-bottom:1px solid #e3e5ef;flex-wrap:wrap}
+.tabs button{border:0;background:#eef0f8;border-radius:20px;padding:8px 14px;cursor:pointer}.tabs button.on{background:var(--a);color:#fff}
+main{padding:16px 18px}.vista{display:none}.vista.on{display:block}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.bar input[type=text]{padding:8px;border:1px solid #d5d8e6;border-radius:8px;min-width:260px}
+.btn{border:0;border-radius:8px;padding:8px 12px;cursor:pointer;background:#e9ebf5}.btn.p{background:var(--a);color:#fff}.btn.g{background:var(--b);color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 8px #0001;cursor:pointer}.card b{display:block;margin:6px 0}.card span{font-size:12px;color:#667}
+#doc{background:#fff;min-height:60vh;padding:40px 60px;border-radius:8px;box-shadow:0 2px 10px #0001;max-width:850px;outline:none}
+.slides{display:flex;gap:14px}.lista{width:200px}.mini{background:#fff;border-radius:8px;padding:8px;margin-bottom:8px;cursor:pointer;font-size:12px;border:2px solid transparent}.mini.on{border-color:var(--a)}
+.slide{flex:1;background:#fff;border-radius:10px;aspect-ratio:16/9;max-width:900px;padding:40px;box-shadow:0 2px 10px #0001}
+.slide input{width:100%;font-size:28px;font-weight:700;border:0;outline:none}.slide textarea{width:100%;height:70%;font-size:18px;border:0;outline:none;resize:none}
+table.hoja{border-collapse:collapse;background:#fff}table.hoja td{border:1px solid #d9dceb;min-width:110px;height:28px;padding:3px 6px}table.hoja tr:first-child td{font-weight:700;background:#f0eefc}
+canvas{background:#fff;box-shadow:0 2px 10px #0001}.msg{color:#555;font-size:13px}
+</style></head><body>
+<header><h1>✦ NEXUS-OFFICE</h1><span>Protocolo Wardenclyffe · con Arkani</span></header>
+<div class="tabs" id="tabs"><button data-v="inicio" class="on">🏠 Inicio</button><button data-v="documento">📄 Documento</button><button data-v="presentacion">📊 Presentación</button>
+<button data-v="hoja">📈 Hoja de cálculo</button><button data-v="diseno">🎨 Diseño</button><button data-v="pizarron">✏️ Pizarrón</button></div>
+<main>
+<section class="vista on" id="inicio"><h2>Crear</h2><div class="cards" id="plantillas"></div><h2>Mis archivos</h2><div class="cards" id="misArchivos"></div></section>
+
+<section class="vista" id="documento"><div class="bar"><input type="text" id="docTitulo" value="Documento sin título">
+<button class="btn" onclick="cmd('bold')"><b>B</b></button><button class="btn" onclick="cmd('italic')"><i>I</i></button><button class="btn" onclick="cmd('formatBlock','h2')">Título</button>
+<button class="btn" onclick="cmd('insertUnorderedList')">• Lista</button><input type="text" id="docPedido" placeholder="✨ Pide a Arkani: un oficio, un informe, una propuesta…">
+<button class="btn p" onclick="genDoc()">✨ Generar</button><button class="btn" onclick="guardar('documento')">💾 Guardar</button><button class="btn g" onclick="expDoc()">⬇ Word</button><span class="msg" id="mDoc"></span></div>
+<div id="doc" contenteditable="true"><h2>Escribe aquí</h2><p>O pídele a Arkani que lo redacte.</p></div></section>
+
+<section class="vista" id="presentacion"><div class="bar"><input type="text" id="preTitulo" value="Presentación sin título"><input type="text" id="prePedido" placeholder="✨ Tema de la presentación…">
+<button class="btn p" onclick="genPre()">✨ Generar</button><button class="btn" onclick="nuevaDiap()">＋ Diapositiva</button><button class="btn" onclick="borrarDiap()">🗑</button>
+<button class="btn" onclick="guardar('presentacion')">💾 Guardar</button><button class="btn g" onclick="expPre()">⬇ PowerPoint</button><span class="msg" id="mPre"></span></div>
+<div class="slides"><div class="lista" id="miniaturas"></div><div class="slide"><input id="sTit" oninput="editDiap()"><textarea id="sPun" oninput="editDiap()" placeholder="Un punto por línea"></textarea></div></div></section>
+
+<section class="vista" id="hoja"><div class="bar"><input type="text" id="hojaTitulo" value="Hoja sin título"><input type="text" id="hojaPedido" placeholder="✨ Ej. control mensual de estudios por modalidad">
+<button class="btn p" onclick="genHoja()">✨ Generar</button><button class="btn" onclick="hojaAgregar(1,0)">＋ Fila</button><button class="btn" onclick="hojaAgregar(0,1)">＋ Columna</button>
+<button class="btn" onclick="guardar('hoja')">💾 Guardar</button><button class="btn g" onclick="expHoja()">⬇ Excel</button><span class="msg" id="mHoja"></span></div>
+<p class="msg">Fórmulas: escríbelas en inglés, ej. =SUM(B2:B5) o =AVERAGE(C2:C9); se calculan al abrir en Excel.</p><table class="hoja" id="tabla"></table></section>
+
+<section class="vista" id="diseno"><div class="bar"><select id="tam" onchange="tamano()"><option value="1080x1080">Post Instagram 1080×1080</option><option value="1080x1920">Historia 1080×1920</option>
+<option value="1240x1754">Póster / Flyer A4</option><option value="1920x1080">Presentación 16:9</option><option value="1050x600">Tarjeta de presentación</option></select>
+<button class="btn" onclick="agTexto()">T Texto</button><button class="btn" onclick="agForma('rect')">▭</button><button class="btn" onclick="agForma('circle')">◯</button>
+<input type="color" id="color" value="#7c4dff" onchange="pintar()"><label class="btn">🖼 Imagen<input type="file" accept="image/*" hidden onchange="agImagen(this)"></label>
+<button class="btn" onclick="fondo()">Fondo</button><button class="btn" onclick="borrarSel(lienzo)">🗑</button><button class="btn" onclick="guardar('diseno')">💾 Guardar</button><button class="btn g" onclick="png(lienzo,'diseno')">⬇ PNG</button></div>
+<canvas id="cDiseno"></canvas></section>
+
+<section class="vista" id="pizarron"><div class="bar"><input type="color" id="pColor" value="#1d2233" onchange="piz.freeDrawingBrush.color=this.value"><select onchange="piz.freeDrawingBrush.width=+this.value"><option>3</option><option>6</option><option>12</option></select>
+<button class="btn" onclick="piz.isDrawingMode=!piz.isDrawingMode;this.textContent=piz.isDrawingMode?'✏️ Dibujando':'🖐 Mover'">✏️ Dibujando</button><button class="btn" onclick="piz.clear();piz.backgroundColor='#fff';piz.renderAll()">Limpiar</button>
+<button class="btn" onclick="guardar('pizarron')">💾 Guardar</button><button class="btn g" onclick="png(piz,'pizarron')">⬇ PNG</button></div><canvas id="cPiz"></canvas></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);const post=(u,d)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+function ver(v){document.querySelectorAll('.tabs button,.vista').forEach(x=>x.classList.remove('on'));document.querySelector(`.tabs [data-v=${v}]`).classList.add('on');$(v).classList.add('on');if(v==='inicio')cargarArchivos();}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>ver(b.dataset.v));
+const PLANT=[['documento','📄 Documento en blanco','Oficios, informes, cartas'],['documento','📋 Informe / reporte','Con ayuda de Arkani','Informe ejecutivo con introducción, hallazgos y conclusiones sobre: '],
+['presentacion','📊 Presentación','Diapositivas exportables a PowerPoint'],['presentacion','💼 Propuesta de negocios','Arkani arma la estructura','Propuesta de negocios para: '],
+['hoja','📈 Hoja de cálculo','Tablas y fórmulas → Excel'],['hoja','🗓 Horario semanal','Lunes a viernes','Horario semanal de lunes a viernes por horas para: '],
+['diseno','📱 Post para redes','1080×1080'],['diseno','📰 Póster / flyer','Tamaño A4'],['pizarron','✏️ Pizarrón','Lluvia de ideas y diagramas']];
+$('plantillas').innerHTML=PLANT.map((p,i)=>`<div class="card" onclick="usar(${i})"><b>${p[1]}</b><span>${p[2]}</span></div>`).join('');
+function usar(i){const p=PLANT[i];ver(p[0]);if(p[3]){const id={documento:'docPedido',presentacion:'prePedido',hoja:'hojaPedido'}[p[0]];$(id).value=p[3];$(id).focus();}
+ if(p[1].includes('Póster')){$('tam').value='1240x1754';tamano();}}
+async function cargarArchivos(){const d=await (await fetch('/api/archivos')).json();$('misArchivos').innerHTML=d.archivos.map(a=>`<div class="card" onclick="abrir('${a.nombre}')"><b>${a.nombre}</b><span>${a.tipo} · ${a.fecha||''}</span></div>`).join('')||'<span class="msg">Aún no guardas archivos.</span>';}
+// Documento
+function cmd(c,v){document.execCommand(c,false,v||null);$('doc').focus();}
+async function genDoc(){$('mDoc').textContent='✨ Arkani está redactando…';const d=await (await post('/api/arkani',{tipo:'documento',pedido:$('docPedido').value})).json();$('doc').innerHTML=d.html||d.error;$('mDoc').textContent='';}
+async function bajar(url,datos,ext){const r=await post(url,datos);const b=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(datos.titulo||'nexus')+ext;a.click();}
+function expDoc(){bajar('/api/exportar/docx',{titulo:$('docTitulo').value,html:$('doc').innerHTML},'.docx');}
+// Presentación
+let D=[{titulo:'Título de la presentación',puntos:['Subtítulo']}],act=0;
+function pintarDiaps(){$('miniaturas').innerHTML=D.map((s,i)=>`<div class="mini ${i===act?'on':''}" onclick="act=${i};pintarDiaps()">${i+1}. ${s.titulo||'(sin título)'}</div>`).join('');$('sTit').value=D[act].titulo;$('sPun').value=D[act].puntos.join('\n');}
+function editDiap(){D[act].titulo=$('sTit').value;D[act].puntos=$('sPun').value.split('\n').filter(x=>x.trim());$('miniaturas').children[act].textContent=(act+1)+'. '+D[act].titulo;}
+function nuevaDiap(){D.splice(act+1,0,{titulo:'Nueva diapositiva',puntos:[]});act++;pintarDiaps();}
+function borrarDiap(){if(D.length>1){D.splice(act,1);act=Math.max(0,act-1);pintarDiaps();}}
+async function genPre(){$('mPre').textContent='✨ Arkani está armando las diapositivas…';const d=await (await post('/api/arkani',{tipo:'presentacion',pedido:$('prePedido').value})).json();
+ if(d.diapositivas&&d.diapositivas.length){D=d.diapositivas;act=0;pintarDiaps();}$('mPre').textContent='';}
+function expPre(){bajar('/api/exportar/pptx',{titulo:$('preTitulo').value,diapositivas:D},'.pptx');}
+// Hoja
+let F=[['Columna A','Columna B','Columna C'],['','',''],['','','']];
+function pintarHoja(){$('tabla').innerHTML=F.map((f,i)=>'<tr>'+f.map((c,j)=>`<td contenteditable oninput="F[${i}][${j}]=this.textContent">${String(c).replace(/</g,'&lt;')}</td>`).join('')+'</tr>').join('');}
+function hojaAgregar(fil,col){if(fil)F.push(F[0].map(()=>''));if(col)F.forEach(f=>f.push(''));pintarHoja();}
+async function genHoja(){$('mHoja').textContent='✨ Arkani está armando la tabla…';const d=await (await post('/api/arkani',{tipo:'hoja',pedido:$('hojaPedido').value})).json();if(d.filas&&d.filas.length){F=d.filas.map(f=>f.map(String));pintarHoja();}$('mHoja').textContent='';}
+function expHoja(){bajar('/api/exportar/xlsx',{titulo:$('hojaTitulo').value,filas:F},'.xlsx');}
+// Diseño y pizarrón (Fabric.js)
+const lienzo=new fabric.Canvas('cDiseno',{backgroundColor:'#ffffff'});const piz=new fabric.Canvas('cPiz',{backgroundColor:'#ffffff',isDrawingMode:true});
+piz.setWidth(Math.min(1200,innerWidth-60));piz.setHeight(600);piz.freeDrawingBrush.width=3;
+function tamano(){const [w,h]=$('tam').value.split('x').map(Number);const k=Math.min(1,(innerWidth-60)/w,640/h);lienzo.setDimensions({width:w*k,height:h*k});lienzo.renderAll();}tamano();
+function agTexto(){const t=new fabric.IText('Tu texto',{left:40,top:40,fontSize:42,fill:$('color').value,fontFamily:'sans-serif'});lienzo.add(t).setActiveObject(t);}
+function agForma(f){const o=f==='rect'?new fabric.Rect({left:60,top:60,width:200,height:120,fill:$('color').value,rx:12,ry:12}):new fabric.Circle({left:80,top:80,radius:70,fill:$('color').value});lienzo.add(o).setActiveObject(o);}
+function agImagen(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>fabric.Image.fromURL(r.result,img=>{img.scaleToWidth(lienzo.width/2);lienzo.add(img).setActiveObject(img);});r.readAsDataURL(f);}
+function pintar(){const o=lienzo.getActiveObject();if(o){o.set('fill',$('color').value);lienzo.renderAll();}}
+function fondo(){lienzo.setBackgroundColor($('color').value,lienzo.renderAll.bind(lienzo));}
+function borrarSel(c){c.getActiveObjects().forEach(o=>c.remove(o));c.discardActiveObject();c.renderAll();}
+function png(c,n){const a=document.createElement('a');a.href=c.toDataURL({format:'png',multiplier:c===lienzo?(+$('tam').value.split('x')[0]/c.width):1});a.download=n+'.png';a.click();}
+// Guardar / abrir
+async function guardar(tipo){const nombre=prompt('Nombre del archivo:',{documento:$('docTitulo').value,presentacion:$('preTitulo').value,hoja:$('hojaTitulo').value}[tipo]||tipo);if(!nombre)return;
+ const datos={documento:()=>({titulo:$('docTitulo').value,html:$('doc').innerHTML}),presentacion:()=>({titulo:$('preTitulo').value,D}),hoja:()=>({titulo:$('hojaTitulo').value,F}),
+  diseno:()=>({tam:$('tam').value,json:lienzo.toJSON()}),pizarron:()=>({json:piz.toJSON()})}[tipo]();
+ await post('/api/guardar',{nombre,tipo,datos});alert('💾 Guardado: '+nombre);}
+async function abrir(n){const a=await (await fetch('/api/abrir?nombre='+encodeURIComponent(n))).json();const d=a.datos;ver(a.tipo);
+ if(a.tipo==='documento'){$('docTitulo').value=d.titulo;$('doc').innerHTML=d.html;}
+ if(a.tipo==='presentacion'){$('preTitulo').value=d.titulo;D=d.D;act=0;pintarDiaps();}
+ if(a.tipo==='hoja'){$('hojaTitulo').value=d.titulo;F=d.F;pintarHoja();}
+ if(a.tipo==='diseno'){$('tam').value=d.tam;tamano();lienzo.loadFromJSON(d.json,()=>lienzo.renderAll());}
+ if(a.tipo==='pizarron'){piz.loadFromJSON(d.json,()=>piz.renderAll());}}
+pintarDiaps();pintarHoja();cargarArchivos();
+</script></body></html>

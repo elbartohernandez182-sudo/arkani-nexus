@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ARKANI NEXUS v5.0</title>
+    <title>ARKANI NEXUS v6.1</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.4/socket.io.min.js">
 // ══════════════════════════════════════════════════════════
 // MODO FULLSCREEN AVATAR — F11
@@ -500,6 +500,24 @@ document.addEventListener('DOMContentLoaded', () => {
         .conv-modal label{display:flex;gap:8px;align-items:flex-start;padding:6px 4px;border-bottom:1px solid #ffffff0d;font-size:.82em;color:#ccc;cursor:pointer}
         .conv-modal .acciones{display:flex;gap:8px;padding:10px 16px;border-top:1px solid #ffffff14;flex-wrap:wrap}
         .conv-modal button{padding:6px 12px;border-radius:5px;cursor:pointer;background:#0d1117;border:1px solid #00ffff55;color:#00ffff;font-size:.8em}
+
+        /* ═══ v6.1 · módulos nuevos ═══ */
+        .tab.tab-biz.active   { border-right-color:#33cc99; color:#33cc99; background:#33cc9908; }
+        .tab.tab-home.active  { border-right-color:#ffaa33; color:#ffaa33; background:#ffaa3308; }
+        .tab.tab-agent.active { border-right-color:#66aaff; color:#66aaff; background:#66aaff08; }
+        .tab.tab-arte.active  { border-right-color:#ff66cc; color:#ff66cc; background:#ff66cc08; }
+        .tab.tab-maker.active { border-right-color:#ffdd44; color:#ffdd44; background:#ffdd4408; }
+        .tab.tab-func.active  { border-right-color:#00ff88; color:#00ff88; background:#00ff8808; }
+        .mod-frame { flex:1; width:100%; min-height:420px; border:1px solid #00ffff22; border-radius:8px; background:#0b0f14; }
+        .mod-frame-wrap { flex:1; display:flex; flex-direction:column; padding:0 12px 12px; min-height:0; }
+        .mod-aviso { color:#8b98a5; font-size:0.78em; padding:6px 12px; }
+        .estudio-links { display:flex; flex-direction:column; gap:4px; margin:6px 0 8px; }
+        .estudio-links .conv-title { margin-bottom:2px; }
+        .estudio-links button { width:100%; padding:5px 6px; border-radius:6px; cursor:pointer; text-align:left;
+            background:#0d1117; border:1px solid #00ffff33; color:#00ffffbb; font-family:inherit; font-size:.74em; }
+        .estudio-links button:hover { border-color:#00ffff; color:#00ffff; }
+        .mod-cmd { background:#050508; border:1px solid #00ffff22; border-radius:5px; padding:8px; font-size:0.78em;
+            color:#9fe; white-space:pre-wrap; font-family:'Courier New',monospace; }
 </style>
 </head>
 <body>
@@ -514,7 +532,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="fs-hint">Presiona F11 o clic para cerrar</div>
 </div>
 <div class="header">
-    <h1><span class="status-dot" id="statusDot"></span>ARKANI NEXUS v6.0</h1>
+    <h1><span class="status-dot" id="statusDot"></span>ARKANI NEXUS v6.1</h1>
     <div class="header-stats">
         <div class="stat-item"><span class="stat-val" id="statConv">0</span><span>CONV</span></div>
         <div class="stat-item"><span class="stat-val" id="statEvol">0</span><span>HABILIDADES</span></div>
@@ -545,6 +563,14 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="tab tab-office" id="tabOffice" onclick="switchTab('office')">📄 NEXUS-OFFICE</div>
     <div class="tab tab-car"    id="tabCar"    onclick="switchTab('car')">🚗 NEXUS-CAR</div>
     <div class="tab tab-pack"   id="tabPack"   onclick="switchTab('pack')">📦 NEXUS-PACK</div>
+    <div class="tab tab-biz"   id="tabBusiness" onclick="switchTab('business')">💼 NEXUS-BUSINESS</div>
+    <div class="tab tab-home"  id="tabHome"     onclick="switchTab('home')">🏠 NEXUS-HOME</div>
+    <div class="tab tab-agent" id="tabAgent"    onclick="switchTab('agent')">🛰️ NEXUS-AGENT</div>
+    <div class="tab-sep"></div>
+    <div class="tab-group-label">ESTUDIO</div>
+    <div class="tab tab-arte"  id="tabArte"     onclick="switchTab('arte')">🎨 NEXUS-ARTE</div>
+    <div class="tab tab-maker" id="tabMaker"    onclick="switchTab('maker')">🎬 NEXUS-MAKER</div>
+    <div class="tab tab-func"  id="tabFunciones" onclick="switchTab('funciones')">➕ AGREGAR FUNCIÓN</div>
     <div class="tab-sep"></div>
     <div class="tab-group-label">USUARIO</div>
     <div class="tab tab-beta" id="tabBeta" onclick="switchTab('beta')">👤 MI ARKANI</div>
@@ -560,6 +586,13 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="arkani-name-display" id="sidebarNombre" onclick="switchTab('avatar')" title="Cambiar nombre">ARKANI</div>
         <div class="arkani-status">● EN LÍNEA</div>
         <button onclick="convNueva()" style="width:100%;margin:6px 0;padding:6px;border-radius:6px;cursor:pointer;background:#00ffff14;border:1px solid #00ffff55;color:#00ffff;font-family:inherit;font-size:.78em">＋ NUEVA CONVERSACIÓN</button>
+        <div class="estudio-links">
+            <div class="conv-title">ESTUDIO</div>
+            <button onclick="switchTab('arte')">🎨 Crear imagen</button>
+            <button onclick="switchTab('maker')">🎬 Crear video</button>
+            <button onclick="switchTab('funciones')">➕ Agregar función</button>
+            <button onclick="switchTab('rad')">🩻 NEXUS-RAD</button>
+        </div>
         <div class="conv-title">CONVERSACIONES <span onclick="convAbrirGestor()" title="Gestionar conversaciones" style="cursor:pointer;float:right">⚙</span></div>
         <div id="sidebarConvs"></div>
     </div>
@@ -1199,6 +1232,118 @@ Ejemplo: Función que lee un archivo DICOM y extrae los metadatos del paciente">
         <!-- ═══════════════════════════════════════════════════════ -->
         <!-- NEXUS-BETA — Vista Usuario Final (MI ARKANI)            -->
         <!-- ═══════════════════════════════════════════════════════ -->
+
+        <!-- ═══ NEXUS-BUSINESS (v6.1) ═══ -->
+        <div class="tab-panel" id="panelBusiness">
+            <div class="mod-layout">
+                <div class="mod-header-strip" style="background:#33cc9911;border:1px solid #33cc9933">
+                    <span class="mod-icon">💼</span>
+                    <div><div class="mod-title" style="color:#33cc99">NEXUS-BUSINESS</div><div class="mod-sub">Fase 11 · negocio: clientes, citas, ventas</div></div>
+                    <div style="margin-left:auto;font-size:0.75em;color:#33cc9988">Alpha · Constructor</div>
+                </div>
+                <div class="mod-cards">
+                    <div class="mod-card" style="border-color:#33cc9922">
+                        <div class="mod-card-title" style="color:#33cc99">QUÉ HACE</div>
+                        <div style="font-size:0.8em;color:#bbb;line-height:1.5">Herramientas de negocio de Dickman Corporation, orquestadas por Arkani. Pregúntale a Arkani desde el botón de la barra de conexión.</div>
+                    </div>
+                    <div class="mod-card" style="border-color:#33cc9922">
+                        <div class="mod-card-title" style="color:#33cc99">TERMINAL (ALPHA)</div>
+                        <div class="mod-cmd">cd /opt/arkani/NEXUS/NEXUS-BUSINESS
+python3 negocio.py --help</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ NEXUS-HOME (v6.1) ═══ -->
+        <div class="tab-panel" id="panelHome">
+            <div class="mod-layout">
+                <div class="mod-header-strip" style="background:#ffaa3311;border:1px solid #ffaa3333">
+                    <span class="mod-icon">🏠</span>
+                    <div><div class="mod-title" style="color:#ffaa33">NEXUS-HOME</div><div class="mod-sub">Fase 10 · hogar: dispositivos y rutinas</div></div>
+                    <div style="margin-left:auto;font-size:0.75em;color:#ffaa3388">Alpha · Constructor</div>
+                </div>
+                <div class="mod-cards">
+                    <div class="mod-card" style="border-color:#ffaa3322">
+                        <div class="mod-card-title" style="color:#ffaa33">QUÉ HACE</div>
+                        <div style="font-size:0.8em;color:#bbb;line-height:1.5">Control del hogar: dispositivos y rutinas definidos en hogar.json. Copia hogar.json.ejemplo a hogar.json y edítalo con tus dispositivos.</div>
+                    </div>
+                    <div class="mod-card" style="border-color:#ffaa3322">
+                        <div class="mod-card-title" style="color:#ffaa33">TERMINAL (ALPHA)</div>
+                        <div class="mod-cmd">cd /opt/arkani/NEXUS/NEXUS-HOME
+python3 hogar.py --help</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ NEXUS-AGENT (v6.1) ═══ -->
+        <div class="tab-panel" id="panelAgent">
+            <div class="mod-layout">
+                <div class="mod-header-strip" style="background:#66aaff11;border:1px solid #66aaff33">
+                    <span class="mod-icon">🛰️</span>
+                    <div><div class="mod-title" style="color:#66aaff">NEXUS-AGENT</div><div class="mod-sub">Fase 9 · Telegram, voz, Centinela, metas y bitácora</div></div>
+                    <div style="margin-left:auto;font-size:0.75em;color:#66aaff88">Alpha · Constructor</div>
+                </div>
+                <div class="mod-cards">
+                    <div class="mod-card" style="border-color:#66aaff22">
+                        <div class="mod-card-title" style="color:#66aaff">QUÉ HACE</div>
+                        <div style="font-size:0.8em;color:#bbb;line-height:1.5">Agente que trabaja aunque nadie tenga el navegador abierto: avisos por Telegram, botones del Centinela, bitácora y permisos. Corre como servicio.</div>
+                    </div>
+                    <div class="mod-card" style="border-color:#66aaff22">
+                        <div class="mod-card-title" style="color:#66aaff">TERMINAL (ALPHA)</div>
+                        <div class="mod-cmd">systemctl status nexus-agent --no-pager
+journalctl -u nexus-agent -n 30 --no-pager</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ NEXUS-ARTE (v6.1) ═══ -->
+        <div class="tab-panel" id="panelArte">
+            <div class="mod-layout">
+                <div class="mod-header-strip" style="background:#ff66cc11;border:1px solid #ff66cc33">
+                    <span class="mod-icon">🎨</span>
+                    <div><div class="mod-title" style="color:#ff66cc">NEXUS-ARTE</div><div class="mod-sub">Arkani crea imágenes · SDXL vía ComfyUI · la GPU se comparte por turnos</div></div>
+                    <div style="margin-left:auto;font-size:0.75em;color:#ff66cc88">Una imagen a la vez · 30-90 s</div>
+                </div>
+                <div class="mod-frame-wrap">
+                    <iframe class="mod-frame" data-puerto="8096" title="NEXUS-ARTE"></iframe>
+                    <div class="mod-aviso">Si no carga: el servicio está apagado. Alpha: <code>sudo systemctl start arkani-estudio</code></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ NEXUS-MAKER (v6.1) ═══ -->
+        <div class="tab-panel" id="panelMaker">
+            <div class="mod-layout">
+                <div class="mod-header-strip" style="background:#ffdd4411;border:1px solid #ffdd4433">
+                    <span class="mod-icon">🎬</span>
+                    <div><div class="mod-title" style="color:#ffdd44">NEXUS-MAKER</div><div class="mod-sub">Editor de video ligero: fotos → video, unir, cortar, títulos, música</div></div>
+                    <div style="margin-left:auto;font-size:0.75em;color:#ffdd4488">Sin GPU · ffmpeg</div>
+                </div>
+                <div class="mod-frame-wrap">
+                    <iframe class="mod-frame" data-puerto="8098" title="NEXUS-MAKER"></iframe>
+                    <div class="mod-aviso">Si no carga: el servicio está apagado. Alpha: <code>sudo systemctl start arkani-estudio</code></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ AGREGAR FUNCIÓN (v6.1) ═══ -->
+        <div class="tab-panel" id="panelFunciones">
+            <div class="mod-layout">
+                <div class="mod-header-strip" style="background:#00ff8811;border:1px solid #00ff8833">
+                    <span class="mod-icon">➕</span>
+                    <div><div class="mod-title" style="color:#00ff88">AGREGAR FUNCIÓN</div><div class="mod-sub">Tu código + tus pruebas → sandbox aislado → el Alpha aprueba</div></div>
+                    <div style="margin-left:auto;font-size:0.75em;color:#00ff8888">Pide la clave del equipo al Alpha</div>
+                </div>
+                <div class="mod-frame-wrap">
+                    <iframe class="mod-frame" data-puerto="8097" title="AGREGAR FUNCIÓN"></iframe>
+                    <div class="mod-aviso">Si no carga: el servicio está apagado. Alpha: <code>sudo systemctl start arkani-estudio</code></div>
+                </div>
+            </div>
+        </div>
+
         <div class="tab-panel" id="panelBeta">
             <div class="beta-layout">
                 <div class="beta-welcome">
@@ -1361,7 +1506,7 @@ function switchM2mSub(sub) {
 }
 
 // ── SOCKET ───────────────────────────────────
-socket.on('connect', () => addMsg('system','🔗 Arkani Nexus v6.0 Conectado'));
+socket.on('connect', () => addMsg('system','🔗 Arkani Nexus v6.1 Conectado'));
 socket.on('status', d => addMsg('system', d.msg));
 socket.on('typing', d => document.getElementById('typingInd').style.display = d.status?'block':'none');
 socket.on('respuesta', d => {
@@ -1897,7 +2042,7 @@ async function uploadEnviar() {
 // ══════════════════════════════════════════════════════════
 const NIVELES = {
     alpha:  { label: '🔴 ALPHA',  class: 'nivel-alpha',  tabs: ['all'] },
-    senior: { label: '⚡ SENIOR', class: 'nivel-senior', tabs: ['chat','editor','errores','intro','hipocampo','explorer','m2m','avatar','help','sam','pack'] },
+    senior: { label: '⚡ SENIOR', class: 'nivel-senior', tabs: ['chat','editor','errores','intro','hipocampo','explorer','m2m','avatar','help','sam','pack','office','world','arte','maker','funciones'] },
     beta:   { label: '👤 BETA',   class: 'nivel-beta',   tabs: ['chat','avatar','beta'] }
 };
 
@@ -2342,7 +2487,7 @@ const _switchTabBase=switchTab;
 switchTab=function(tab){_switchTabBase(tab);if(tab==='editor'){tallerCargarPropuestas();tallerCargarHabilidades();}};
 
 // ═══ CONEXIÓN DE MÓDULOS (RAD, WORLD, SAM, OFFICE, CAR, PACK) ═══
-const PANEL_MODULO={rad:'panelRad',world:'panelWorld',sam:'panelSam',office:'panelOffice',car:'panelCar',pack:'panelPack'};
+const PANEL_MODULO={rad:'panelRad',world:'panelWorld',sam:'panelSam',office:'panelOffice',car:'panelCar',pack:'panelPack',business:'panelBusiness',home:'panelHome',agent:'panelAgent',arte:'panelArte',maker:'panelMaker',funciones:'panelFunciones'};
 async function modulosCargar(){
     try{const r=await fetch('/modulos/estado');const d=await r.json();
         (d.modulos||[]).forEach(m=>{
@@ -2599,6 +2744,19 @@ async function prefGuardar(){
 }
 async function prefRestablecer(){const p={};prefPintar(p);prefAplicar(p);await fetch('/preferencias',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});}
 (async()=>{let p={};try{p=await (await fetch('/preferencias')).json();}catch(e){}prefPintar(p);prefAplicar(p);})();
+</script>
+
+<script>
+// ═══ v6.1 · los módulos con página propia se cargan al abrir su pestaña ═══
+(function(){
+    const base = switchTab;
+    switchTab = function(tab){
+        base(tab);
+        const pid = 'panel' + tab.charAt(0).toUpperCase() + tab.slice(1);
+        const f = document.querySelector('#' + pid + ' iframe.mod-frame');
+        if (f && !f.src) f.src = location.protocol + '//' + location.hostname + ':' + f.dataset.puerto + '/';
+    };
+})();
 </script>
 </body>
 </html>

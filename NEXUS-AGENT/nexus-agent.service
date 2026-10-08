@@ -1,0 +1,13 @@
+[Unit]
+Description=NEXUS-AGENT (Telegram) · Protocolo Wardenclyffe
+After=network-online.target
+
+[Service]
+User=cesar
+WorkingDirectory=/opt/arkani/NEXUS/NEXUS-AGENT
+ExecStart=/opt/arkani/NEXUS/NEXUS-LANG/venv/bin/python agente.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

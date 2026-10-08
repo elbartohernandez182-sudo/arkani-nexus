@@ -1,0 +1,32 @@
+NEXUS-ARTE v1 — Arkani crea imágenes (SDXL + ComfyUI) · Dickman Corporation
+============================================================================
+
+INSTALAR (una vez, ~15 min + descarga de ~7 GB)
+  mkdir -p /opt/arkani/NEXUS/NEXUS-ARTE
+  cp ~/Descargas/NEXUS-ARTE/* /opt/arkani/NEXUS/NEXUS-ARTE/
+  bash /opt/arkani/NEXUS/NEXUS-ARTE/instalar_arte.sh
+  -> debe imprimir "GPU: True AMD Radeon RX 9060 XT"
+
+ARRANCAR
+  bash /opt/arkani/NEXUS/NEXUS-ARTE/arrancar_arte.sh
+  Página: http://192.168.100.49:8096  (también por Tailscale)
+
+PROBAR EN TERMINAL
+  cd /opt/arkani/NEXUS/NEXUS-ARTE
+  venv-arte/bin/python arte.py --estado
+  venv-arte/bin/python arte.py "un faro al atardecer estilo acuarela"
+  Las imágenes quedan en NEXUS-ARTE/salida/ (PNG + JSON con prompt y semilla)
+
+CÓMO COMPARTE LA GPU
+  Antes de dibujar, Ollama suelta a Arkani de la VRAM; al terminar, ComfyUI
+  suelta SDXL. Arkani vuelve a cargarse con la siguiente pregunta (~10 s).
+  NO generes imágenes mientras se entrena un alphaN.
+
+LICENCIAS (revisar antes de vender)
+  SDXL base 1.0: CreativeML Open RAIL++-M (uso comercial permitido con
+  restricciones de uso). ComfyUI: GPL-3.0. Conservar avisos en el instalador.
+
+FASE 2 (no incluida todavía)
+  - FLUX.1 schnell (Apache 2.0) cuantizado GGUF para 16 GB
+  - Video corto (modelos pequeños tipo Wan): posible pero lento en 16 GB
+  - Conectar generar() como habilidad del chat de Arkani
