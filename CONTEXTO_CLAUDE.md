@@ -1,6 +1,6 @@
 # CONTEXTO ARKANI NEXUS - PARA CLAUDE
-Actualizado: 2026-10-23 01:47:24
-Último commit: 54a929ad - Auto: Contexto actualizado 2026-10-23 01:46:22
+Actualizado: 2026-10-23 02:13:00
+Último commit: 546f7eee - Auto: Contexto actualizado 2026-10-23 01:47:24
 
 ## Arquitectura activa
 - arkani_web.py (Flask + SocketIO, puerto 8081)
@@ -11,6 +11,7 @@ Actualizado: 2026-10-23 01:47:24
 - URL: https://outscore-goes-january.ngrok-free.dev
 
 ## Git History (últimos 10 commits)
+546f7eee Auto: Contexto actualizado 2026-10-23 01:47:24
 54a929ad Auto: Contexto actualizado 2026-10-23 01:46:22
 497e9f53 Auto: Contexto actualizado 2026-10-23 01:32:18
 a7a9ae02 Auto: Contexto actualizado 2026-10-17 02:08:05
@@ -20,7 +21,6 @@ d200fc56 Auto: Contexto actualizado 2026-10-15 23:04:23
 904102ab Auto: Contexto actualizado 2026-10-14 23:04:09
 5cdd064a Auto: Contexto actualizado 2026-10-14 21:33:39
 4df8c402 Auto: Contexto actualizado 2026-10-14 21:28:50
-ba924706 Auto: Contexto actualizado 2026-10-13 23:26:39
 
 ## Pendientes
 - nexus_remote_daemon.py (M2M JWT)
