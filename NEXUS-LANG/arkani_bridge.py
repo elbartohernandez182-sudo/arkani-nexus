@@ -21,6 +21,7 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from arkani_salida import orden_olvidar as _orden_olvidar, salida_segura as _salida_segura      # FASE0
 
 try:
     from nexus_evolve import NexusEvolve
@@ -173,10 +174,22 @@ def _olvidar(tema, engine):
     return "\n".join(p for p in partes if p)
 
 
-def procesar(pregunta, engine=None):
-    m = _OLVIDAR.match(pregunta)
-    if m:
-        return _olvidar(m.group(2), engine)
+def procesar(pregunta, engine=None, sesion=None):
+    _apr = re.match(r"^\s*aprend(?:er|e)\s*:\s*(\S.*?)\s*$", pregunta or "", re.I | re.S)   # APRENDER_V1
+    if _apr:
+        from arkani_aprender import aprender_archivo
+        return aprender_archivo(_apr.group(1), engine)
+    try:                                                   # CONSCIENCIA_V1: ver carpetas y leer archivos sin pasar por el modelo
+        import arkani_consciencia as _CONSC
+        _r = _CONSC.atajo(pregunta)
+        if _r:
+            _CONSC.registrar(pregunta, _r, sesion, via="atajo")
+            return _r
+    except Exception as _e:
+        print(f"[CONSCIENCIA] atajo fallo: {_e}")
+    tema = _orden_olvidar(pregunta)          # FASE0: solo "olvida: X" u "olvida de la memoria X"
+    if tema is not None:
+        return _olvidar(tema, engine)
     modo = decidir_modo(pregunta)
 
     if modo == "LISTAR":
@@ -222,11 +235,11 @@ def procesar(pregunta, engine=None):
             pass
     try:
         from arkani_cerebro import responder
-        return responder(pregunta, engine=engine)
+        return responder(pregunta, engine=engine, sesion=sesion)      # FASE0
     except Exception as e:
         print(f"[BRIDGE] cerebro fallo ({e}); uso engine clasico")
         try:
-            return engine.chat(pregunta) if engine else "Engine no disponible"
+            return _salida_segura(engine.chat(pregunta)) if engine else "Engine no disponible"      # FASE0
         except Exception as e2:
             return f"Error core: {e2}"
 

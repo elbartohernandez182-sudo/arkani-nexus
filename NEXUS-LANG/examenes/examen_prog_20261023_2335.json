@@ -1,0 +1,321 @@
+{
+ "fecha": "20261023_2335",
+ "tareas": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "resultados": {
+  "arkani-alpha4": [
+   {
+    "tarea": 1,
+    "completa": true,
+    "segundos": 9.4,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "### MODULO\n```python\ndef hu_a_gris(hu: float, centro: float, ancho: float) -> int:\n    \"\"\"\n    Convierte un valor en unidades Hounsfield a nivel de gris 0-255 usando una ventana (centro/ancho).\n\n    :param hu: Valor en unidades Hounsfield.\n    :param centro: Centro de la ventana.\n    :param ancho: Ancho de la ventana.\n    :return: Nivel de gris entre 0 y 255.\n    \"\"\"\n    minimo = centro - ancho / 2\n    maximo = centro + ancho / 2\n\n    if hu <= minimo:\n        return 0\n    elif hu >= maximo:\n        return 255\n    else:\n        nivel_gris = (hu - minimo) / ancho * 255\n        return round(nivel_gris)\n```"
+   },
+   {
+    "tarea": 2,
+    "completa": true,
+    "segundos": 5.8,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "```python\ndef fusionar_intervalos(intervalos):\n    if not intervalos:\n        return []\n\n    # Ordenar los intervalos por el inicio\n    intervalos.sort()\n\n    # Inicializar la lista de intervalos fusionados\n    fusionados = [intervalos[0]]\n\n    for inicio, fin in intervalos[1:]:\n        # Obtener el último intervalo en la lista fusionada\n        ult_inicio, ult_fin = fusionados[-1]\n\n        # Si hay superposición o toque, fusionar los intervalos\n        if inicio <= ult_fin:\n            fusionados[-1] = (ult_inicio, max(ult_fin, fin))\n        else:\n            # Sino, agregar el intervalo actual a la lista\n            fusionados.append((inicio, fin))\n\n    return fusionados\n```"
+   },
+   {
+    "tarea": 3,
+    "completa": true,
+    "segundos": 9.6,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "```python\nfrom datetime import datetime\n\ndef edad_dicom(nacimiento: str, fecha_estudio: str) -> int:\n    \"\"\"\n    Calcula la edad en años cumplidos entre dos fechas en formato DICOM 'YYYYMMDD'.\n    \n    :param nacimiento: Fecha de nacimiento en formato 'YYYYMMDD'.\n    :param fecha_estudio: Fecha del estudio en formato 'YYYYMMDD'.\n    :return: Edad en años cumplidos.\n    :raises ValueError: Si la fecha del estudio es anterior al nacimiento.\n    \"\"\"\n    # Convertir las fechas de cadena a datetime\n    fecha_nacimiento = datetime.strptime(nacimiento, '%Y%m%d')\n    fecha_estudio_dt = datetime.strptime(fecha_estudio, '%Y%m%d')\n    \n    # Verificar que la fecha del estudio no sea anterior al nacimiento\n    if fecha_estudio_dt < fecha_nacimiento:\n        raise ValueError(\"La fecha del estudio es anterior al nacimiento.\")\n    \n    # Calcular la edad en años cumplidos\n    edad = fecha_estudio_dt.year - fecha_nacimiento.year\n    \n    # Ajustar la edad si el cumpleaños no ha llegado aún en la fecha del estudio\n    if (fecha_estudio_dt.month, fecha_estudio_dt.day) < (fecha_nacimiento.month, fecha_nacimiento.day):\n        edad -= 1\n    \n    return edad\n```"
+   },
+   {
+    "tarea": 4,
+    "completa": true,
+    "segundos": 4.3,
+    "total": 3,
+    "ok": 3,
+    "fallos": [],
+    "respuesta": "```python\nfrom collections import OrderedDict\n\nclass CacheLRU:\n    def __init__(self, capacidad: int):\n        self.capacidad = capacidad\n        self.cache = OrderedDict()\n\n    def obtener(self, clave):\n        if clave in self.cache:\n            self.cache.move_to_end(clave)\n            return self.cache[clave]\n        return None\n\n    def poner(self, clave, valor):\n        if clave in self.cache:\n            self.cache.move_to_end(clave)\n        self.cache[clave] = valor\n        if len(self.cache) > self.capacidad:\n            self.cache.popitem(last=False)\n```"
+   },
+   {
+    "tarea": 5,
+    "completa": false,
+    "segundos": 22.2,
+    "total": 6,
+    "ok": 1,
+    "fallos": [
+     "test_asociatividad: AttributeError(\"'int' object has no attribute 'isdigit'\")",
+     "test_division: AttributeError(\"'int' object has no attribute 'isdigit'\")",
+     "test_parentesis: AttributeError(\"'int' object has no attribute 'isdigit'\")",
+     "test_precedencia: AttributeError(\"'int' object has no attribute 'isdigit'\")",
+     "test_unario: AttributeError(\"'int' object has no attribute 'isdigit'\")"
+    ],
+    "respuesta": "```python\ndef evaluar(expr):\n    def shunting_yard(tokens):\n        output = []\n        operators = []\n        precedence = {'+': 1, '-': 1, '*': 2, '/': 2}\n        unary = {'-': True}\n\n        i = 0\n        while i < len(tokens):\n            token = tokens[i]\n            if token.isdigit():\n                output.append(int(token))\n            elif token in precedence:\n                while (operators and operators[-1] != '(' and\n                       precedence[operators[-1]] >= precedence[token]):\n                    output.append(operators.pop())\n                operators.append(token)\n            elif token == '(':\n                operators.append(token)\n            elif token == ')':\n                while operators and operators[-1] != '(':\n                    output.append(operators.pop())\n                if not operators or operators.pop() != '(':\n                    raise ValueError(\"Paréntesis no balanceados\")\n            elif token in unary:\n                if i > 0 and tokens[i - 1] not in '()+-*/':\n                    raise ValueError(\"Operador unario mal colocado\")\n                operators.append(token)\n            else:\n                raise ValueError(f\"Token no reconocido: {token}\")\n            i += 1\n\n        while operators:\n            if operators[-1] == '(':\n                raise ValueError(\"Paréntesis no balanceados\")\n            output.append(operators.pop())\n\n        return output\n\n    def apply_operator(op, a, b):\n        if op == '+':\n            return a + b\n        elif op == '-':\n            return a - b\n        elif op == '*':\n            return a * b\n        elif op == '/':\n            return a / b\n        else:\n            raise ValueError(f\"Operador no reconocido: {op}\")\n\n    def evaluate_rpn(rpn):\n        stack = []\n        for token in rpn:\n            if isinstance(token, int):\n                stack.append(token)\n            elif token in '+-*/':\n                if len(stack) < 2:\n                    raise ValueError(\"Faltan operandos\")\n                b = stack.pop()\n                a = stack.pop()\n                result = apply_operator(token, a, b)\n                stack.append(result)\n            else:\n                raise ValueError(f\"Token no reconocido en RPN: {token}\")\n        if len(stack) != 1:\n            raise ValueError(\"Expresión mal formada\")\n        return stack[0]\n\n    # Tokenizar la expresión\n    tokens = []\n    i = 0\n    while i < len(expr):\n        char = expr[i]\n        if char.isdigit():\n            num = int(char)\n            j = i + 1\n            while j < len(expr) and expr[j].isdigit():\n                num = num * 10 + int(expr[j])\n                j += 1\n            tokens.append(num)\n            i = j - 1\n        elif char in '+-*/()':\n            tokens.append(char)\n        elif char.isspace():\n            pass\n        else:\n            raise ValueError(f\"Carácter no reconocido: {char}\")\n        i += 1\n\n    # Convertir a notación polaca inversa\n    rpn = shunting_yard(tokens)\n\n    # Evaluar la notación polaca inversa\n    return evaluate_rpn(rpn)\n```"
+   },
+   {
+    "tarea": 6,
+    "completa": true,
+    "segundos": 4.6,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "```python\ndef busqueda_binaria(lista, x):\n    izq, der = 0, len(lista)\n    while izq < der:\n        medio = (izq + der) // 2\n        if lista[medio] == x:\n            # Asegurarse de que es la primera aparición\n            if medio == 0 or lista[medio - 1] != x:\n                return medio\n            else:\n                der = medio\n        elif lista[medio] < x:\n            izq = medio + 1\n        else:\n            der = medio\n    return -1\n```"
+   },
+   {
+    "tarea": 7,
+    "completa": true,
+    "segundos": 5.4,
+    "total": 3,
+    "ok": 3,
+    "fallos": [],
+    "respuesta": "```python\nfrom collections import defaultdict\nfrom typing import List, Dict, Tuple\n\ndef agrupar_estudios(estudios: List[Dict[str, str]]) -> Dict[str, List[Tuple[str, str]]]:\n    grouped = defaultdict(list)\n    \n    for estudio in estudios:\n        paciente = estudio['paciente']\n        fecha = estudio['fecha']\n        modalidad = estudio['modalidad']\n        \n        # Evitar duplicados exactos\n        if (fecha, modalidad) not in grouped[paciente]:\n            grouped[paciente].append((fecha, modalidad))\n    \n    # Ordenar por fecha ascendente\n    for paciente in grouped:\n        grouped[paciente].sort(key=lambda x: x[0])\n    \n    return dict(grouped)\n```"
+   },
+   {
+    "tarea": 8,
+    "completa": true,
+    "segundos": 7.4,
+    "total": 4,
+    "ok": 4,
+    "fallos": [],
+    "respuesta": "### MODULO\n```python\ndef rle_comprimir(texto: str) -> str:\n    if not texto:\n        return \"\"\n    \n    resultado = []\n    contador = 1\n    anterior = texto[0]\n    \n    for char in texto[1:]:\n        if char == anterior:\n            contador += 1\n        else:\n            resultado.append(f\"{contador}{anterior}\")\n            contador = 1\n            anterior = char\n    \n    resultado.append(f\"{contador}{anterior}\")\n    \n    return \"\".join(resultado)\n\ndef rle_descomprimir(codigo: str) -> str:\n    if not codigo:\n        return \"\"\n    \n    resultado = []\n    i = 0\n    \n    while i < len(codigo):\n        numero = \"\"\n        while i < len(codigo) and codigo[i].isdigit():\n            numero += codigo[i]\n            i += 1\n        if i < len(codigo):\n            char = codigo[i]\n            resultado.append(char * int(numero))\n        i += 1\n    \n    return \"\".join(resultado)\n```\n### FIN MODULO"
+   },
+   {
+    "tarea": 9,
+    "completa": true,
+    "segundos": 9.5,
+    "total": 4,
+    "ok": 4,
+    "fallos": [],
+    "respuesta": "```python\nfrom collections import defaultdict, deque\n\ndef orden_dependencias(grafo):\n    # Crear un grafo dirigido y calcular el grado de entrada de cada nodo\n    grafo_invertido = defaultdict(list)\n    grado_entrada = {nodo: 0 for nodo in grafo}\n    \n    for nodo, dependencias in grafo.items():\n        for dependencia in dependencias:\n            grafo_invertido[dependencia].append(nodo)\n            if dependencia not in grado_entrada:\n                grado_entrada[dependencia] = 0\n            grado_entrada[nodo] += 1\n    \n    # Cola con los nodos que no tienen dependencias\n    cola = deque([nodo for nodo, grado in grado_entrada.items() if grado == 0])\n    \n    orden = []\n    \n    while cola:\n        nodo = cola.popleft()\n        orden.append(nodo)\n        \n        for vecino in grafo_invertido[nodo]:\n            grado_entrada[vecino] -= 1\n            if grado_entrada[vecino] == 0:\n                cola.append(vecino)\n    \n    # Si el orden no incluye todos los nodos, hay un ciclo\n    if len(orden) != len(grado_entrada):\n        raise ValueError(\"El grafo contiene un ciclo\")\n    \n    return orden\n```"
+   },
+   {
+    "tarea": 10,
+    "completa": false,
+    "segundos": 6.1,
+    "total": 3,
+    "ok": 2,
+    "fallos": [
+     "test_vecino_no_clave: KeyError('Y')"
+    ],
+    "respuesta": "```python\nimport heapq\n\ndef dijkstra(grafo, origen):\n    distancias = {nodo: float('inf') for nodo in grafo}\n    distancias[origen] = 0\n    cola = [(0, origen)]\n    \n    while cola:\n        distancia_actual, nodo_actual = heapq.heappop(cola)\n        \n        if distancia_actual > distancias[nodo_actual]:\n            continue\n        \n        for vecino, peso in grafo.get(nodo_actual, []):\n            distancia_alternativa = distancia_actual + peso\n            \n            if distancia_alternativa < distancias[vecino]:\n                distancias[vecino] = distancia_alternativa\n                heapq.heappush(cola, (distancia_alternativa, vecino))\n    \n    return {nodo: distancia for nodo, distancia in distancias.items() if distancia < float('inf')}\n```"
+   }
+  ],
+  "qwen2.5-coder:14b": [
+   {
+    "tarea": 1,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 5,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 2,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 5,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 3,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 5,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 4,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 3,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 5,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 6,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 6,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 5,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 7,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 3,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 8,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 4,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 9,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 4,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 10,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 3,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   }
+  ],
+  "arkani-alpha5": [
+   {
+    "tarea": 1,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 5,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 2,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 5,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 3,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 5,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 4,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 3,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 5,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 6,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 6,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 5,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 7,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 3,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 8,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 4,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 9,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 4,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   },
+   {
+    "tarea": 10,
+    "completa": false,
+    "segundos": 0.0,
+    "total": 3,
+    "ok": 0,
+    "fallos": [],
+    "error": "import: SyntaxError('invalid syntax', ('/w/solucion.py', 1, 13, 'ERROR: HTTP Error 500: Internal Server Error', 1, 18))",
+    "respuesta": "ERROR: HTTP Error 500: Internal Server Error"
+   }
+  ]
+ }
+}

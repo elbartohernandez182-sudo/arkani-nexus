@@ -160,6 +160,13 @@ def leer_archivo(nombre: str) -> str:
     Args:
         nombre (str): nombre del archivo, por ejemplo arkani_finetune_v2.py
     """
+    try:                                                   # CONSCIENCIA_V1: ruta completa y archivos prohibidos
+        import arkani_consciencia as _CONSC
+        _directo = _CONSC.leer_por_ruta(nombre)
+        if _directo:
+            return _directo
+    except ImportError:
+        pass
     buscado = Path(nombre).name.lower()
     base = Path(buscado).stem
     mejor, mejor_score = None, 0.0
@@ -177,7 +184,13 @@ def leer_archivo(nombre: str) -> str:
             break
     if not mejor or mejor_score < 0.6:
         return f"No encontre ningun archivo parecido a '{nombre}' en NEXUS."
-    texto = _leer_texto(mejor)
+    try:                                                   # CONSCIENCIA_V1: nada de llaves ni .env
+        import arkani_consciencia as _CONSC
+        if not _CONSC.permitido(mejor):
+            return "Ese archivo guarda llaves o datos privados del sistema: no lo leo."
+        texto = _CONSC.tapar(_leer_texto(mejor))
+    except ImportError:
+        texto = _leer_texto(mejor)
     if not texto:
         return f"Encontre {mejor} pero no pude leer su contenido (formato no soportado)."
     aviso = "" if len(texto) < 6000 else "\n[... archivo mas largo; se muestran los primeros 6000 caracteres]"
@@ -285,8 +298,15 @@ def estado_sistema() -> str:
             lineas.append(f"  - {m.get('name')}: {tot / 1e9:.1f} GB ({lugar}), contexto {m.get('context_length', '?')}")
         d = _rq.post(f"{ollama}/api/show", json={"model": os.environ.get("ARKANI_MODELO", "arkani:latest")},
                      timeout=5).json().get("details", {})
-        lineas.append(f"Motor de Arkani (arkani:latest): familia {d.get('family', '?')}, "
-                      f"{d.get('parameter_size', '?')} parametros, cuantizacion {d.get('quantization_level', '?')}")
+        try:
+            gen = json.loads((NEXUS_DIR / "modelos" / "campeon.json").read_text()).get("campeon", "arkani")
+        except Exception:
+            gen = "arkani"
+        gen = gen.replace("arkani-", "Arkani ")
+        lineas.append(f"Cerebro: {gen} — modelo propio de Dickman Corporation, afinado con LoRA y destilacion "
+                      f"sobre la base abierta qwen2.5-coder 14B (Apache 2.0). Ollama lo reporta como familia "
+                      f"{d.get('family', '?')}, {d.get('parameter_size', '?')} parametros, "
+                      f"cuantizacion {d.get('quantization_level', '?')}.")
     except Exception as e:
         lineas.append(f"Ollama no responde: {e}")
     try:
@@ -325,7 +345,11 @@ def estado_sistema() -> str:
     except Exception:
         so = platform.platform()
     lineas.append(f"Sistema: {so}, kernel {platform.release()}")
-    return "\n".join(lineas)
+    cer = [l for l in lineas if l.startswith("Cerebro:")]
+    resto = [l for l in lineas if not l.startswith("Cerebro:")]
+    if cer:
+        cer = ["IDENTIDAD (al hablar de tu motor, dila primero y tal cual): " + cer[0][len("Cerebro: "):]]
+    return "\n".join(cer + resto)
 
 
 def buscar_wikipedia(consulta: str) -> str:
@@ -477,6 +501,32 @@ HERRAMIENTAS = {f.__name__: f for f in
                 (buscar_memoria, leer_archivo, listar_archivos, consultar_nexus_rad,
                  listar_habilidades, proyectos_del_almacen, estado_sistema, buscar_wikipedia, buscar_web, lo_aprendido)}
 
+try:
+    from arkani_agenda import HERRAMIENTAS_AGENDA
+    HERRAMIENTAS.update(HERRAMIENTAS_AGENDA)
+except Exception as _e:
+    print(f"[habilidades] agenda no disponible: {_e}")
+
+# ── ESTUDIO (23 oct): generar_imagen, editar_imagen, crear_video, ver_imagen_medica ──
+try:
+    from arkani_estudio import HERRAMIENTAS_ESTUDIO
+    HERRAMIENTAS.update(HERRAMIENTAS_ESTUDIO)
+except Exception as _e:
+    print(f"[habilidades] herramientas de estudio no disponibles: {_e}")
+try:
+    from arkani_negocios import HERRAMIENTAS_NEGOCIOS
+    HERRAMIENTAS.update(HERRAMIENTAS_NEGOCIOS)
+except Exception as _e:
+    print(f"[habilidades] herramientas de negocios no disponibles: {_e}")
+
+# ── OFFICE_V2: generar_documento → NEXUS-OFFICE (Mis archivos) ──
+try:
+    from arkani_office_chat import HERRAMIENTAS_OFFICE
+    HERRAMIENTAS.update(HERRAMIENTAS_OFFICE)
+except Exception as _e:
+    print(f"[habilidades] herramientas de office no disponibles: {_e}")
+
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # HABILIDADES APROBADAS (habilidades/*.py)
@@ -536,14 +586,19 @@ def ejecutar(nombre: str, argumentos: dict) -> str:
                 argumentos[k] = ann(v.replace(",", "."))
     except Exception:
         pass
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as ex:
-        futuro = ex.submit(fn, **argumentos)
-        try:
-            resultado = futuro.result(timeout=TIMEOUT_HABILIDAD if fn not in HERRAMIENTAS.values() else 60)
-        except concurrent.futures.TimeoutError:
-            return f"ERROR: '{nombre}' tardo demasiado."
-        except Exception as e:
-            return f"ERROR en {nombre}: {type(e).__name__}: {e}"
+    limite = getattr(fn, "_arkani_timeout", None) or (TIMEOUT_HABILIDAD if fn not in HERRAMIENTAS.values() else 60)
+    ex = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    futuro = ex.submit(fn, **argumentos)
+    try:
+        resultado = futuro.result(timeout=limite)
+    except concurrent.futures.TimeoutError:
+        return f"ERROR: '{nombre}' tardo mas de {limite} s."
+    except TypeError as e:
+        return f"ERROR en {nombre}: argumentos incorrectos ({e})."
+    except Exception as e:
+        return f"ERROR en {nombre}: {type(e).__name__}: {e}"
+    finally:
+        ex.shutdown(wait=False)   # antes esperaba al hilo aunque ya hubiera vencido el tiempo
     return str(resultado)
 
 

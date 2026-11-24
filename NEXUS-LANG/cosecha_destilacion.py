@@ -162,7 +162,15 @@ def revisar_par(pregunta, respuesta, fragmento, emb_fragmento):
 
 def cosechar_texto(fin: float, reg: dict) -> dict:
     col = memoria()
-    datos = col.get(include=["documents", "metadatas"])
+    datos = {"ids": [], "documents": [], "metadatas": []}   # PARCHE_PAGINAS (12 nov): leer por páginas
+    _desde, _total = 0, col.count()
+    while _desde < _total:
+        _pag = col.get(include=["documents", "metadatas"], limit=2000, offset=_desde)
+        if not _pag["ids"]:
+            break
+        for _k in datos:
+            datos[_k].extend(_pag[_k])
+        _desde += len(_pag["ids"])
     clave = "texto" if MAESTRO_TEXTO == "qwen3:14b" else f"texto:{MAESTRO_TEXTO}"
     hechos = set(reg.get(clave, []))
     pendientes = [(i, d, m) for i, d, m in zip(datos["ids"], datos["documents"], datos["metadatas"])

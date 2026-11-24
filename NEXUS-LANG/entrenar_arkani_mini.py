@@ -113,6 +113,9 @@ def main():
     ap.add_argument("--preguntas-examen", type=int, default=40)
     ap.add_argument("--salida", default=str(NEXUS / "modelos" / "arkani-mini"), help="carpeta de salida del modelo")
     ap.add_argument("--prueba", action="store_true", help="30 pasos y 5 preguntas: verificar que todo funciona")
+    ap.add_argument("--material", default=None, help="un .jsonl propio en vez de entrenamiento_mini.jsonl")
+    ap.add_argument("--esquemas", default=None, help="JSON {nombre: esquema} de herramientas visibles")
+    ap.add_argument("--nombre", default="arkani-mini", help="nombre del modelo en Ollama")
     a = ap.parse_args()
     SALIDA = Path(a.salida)
 
@@ -122,7 +125,9 @@ def main():
 
     if not torch.cuda.is_available():
         log("❌ PyTorch no ve la GPU. Aborto."); sys.exit(1)
-    estudio = cargar("entrenamiento_mini.jsonl")
+    estudio = ([json.loads(l) for l in open(a.material, encoding="utf-8") if l.strip()] if a.material
+               else cargar("entrenamiento_mini.jsonl"))
+    ESQ = json.loads(Path(a.esquemas).read_text(encoding="utf-8")) if a.esquemas else {}
     prueba_ex = cargar("examen_mini.jsonl", 5 if a.prueba else a.preguntas_examen)
     log(f"Libro de texto: {len(estudio)} ejemplos · examen: {len(prueba_ex)} preguntas · base: {a.base}")
 
@@ -140,6 +145,14 @@ def main():
     ejemplos = []
     for e in estudio:
         prompt, resp = formatear(tok, e["instruction"], e["output"])
+        if ESQ and e.get("herramientas"):
+            tools = [ESQ[n] for n in e["herramientas"] if n in ESQ]
+            msgs = [{"role": "system", "content": SISTEMA}, {"role": "user", "content": e["instruction"]}]
+            try:
+                prompt = tok.apply_chat_template(msgs, tools=tools, add_generation_prompt=True, tokenize=False,
+                                                 enable_thinking=False)
+            except TypeError:
+                prompt = tok.apply_chat_template(msgs, tools=tools, add_generation_prompt=True, tokenize=False)
         p_ids = tok(prompt, add_special_tokens=False)["input_ids"]
         r_ids = tok(resp, add_special_tokens=False)["input_ids"]
         ids = (p_ids + r_ids)[:a.seq]
@@ -215,7 +228,7 @@ def main():
     (SALIDA / "Modelfile").write_text(f'FROM ./fusionado\nSYSTEM """{SISTEMA}"""\n'
                                       'PARAMETER temperature 0.6\nPARAMETER num_ctx 4096\n')
     log("📦 registrando en Ollama como arkani-mini:latest (cuantizado Q4_K_M)...")
-    r = subprocess.run(["ollama", "create", "arkani-mini:latest", "-f", "Modelfile", "--quantize", "q4_K_M"],
+    r = subprocess.run(["ollama", "create", f"{a.nombre}:latest", "-f", "Modelfile", "--quantize", "q4_K_M"],
                        cwd=SALIDA, capture_output=True, text=True)
     if r.returncode == 0:
         log("✅ arkani-mini:latest listo →  ollama run arkani-mini:latest \"hola, quien eres?\"")

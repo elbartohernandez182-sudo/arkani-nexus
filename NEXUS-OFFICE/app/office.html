@@ -108,4 +108,39 @@ async function abrir(n){const a=await (await fetch('/api/abrir?nombre='+encodeUR
  if(a.tipo==='diseno'){$('tam').value=d.tam;tamano();lienzo.loadFromJSON(d.json,()=>lienzo.renderAll());}
  if(a.tipo==='pizarron'){piz.loadFromJSON(d.json,()=>piz.renderAll());}}
 pintarDiaps();pintarHoja();cargarArchivos();
-</script></body></html>
+</script><!-- ═══ OFFICE_V2 · abrir por enlace, borrar, imprimir/PDF, más plantillas ═══ -->
+<style id="office-v2-css">
+.card{position:relative}.card .borrar{position:absolute;top:6px;right:8px;border:0;background:none;cursor:pointer;opacity:.35;font-size:14px}
+.card .borrar:hover{opacity:1}
+@media print{header,.tabs,.bar,.msg,#inicio{display:none!important}main{padding:0}#doc{box-shadow:none;max-width:none;padding:0}
+ .vista{display:none!important}#documento.on{display:block!important}}
+</style>
+<script id="office-v2-js">
+(function(){
+  // 1. más plantillas (se agregan a las de siempre)
+  PLANT.push(['documento','📨 Oficio','Formal, con destinatario y firma','Oficio formal en español, con lugar y fecha, destinatario, asunto, cuerpo y firma, para: '],
+             ['documento','🩻 Reporte radiológico','Técnica, hallazgos y conclusión','Reporte radiológico con secciones Técnica, Hallazgos e Impresión diagnóstica para: '],
+             ['documento','🗒 Minuta de reunión','Acuerdos y pendientes','Minuta de reunión con asistentes, temas, acuerdos y pendientes con responsable para: '],
+             ['hoja','💰 Control de gastos','Ingresos, gastos y totales','Control de gastos mensual con fecha, concepto, categoría, monto y fila de total para: '],
+             ['presentacion','🎓 Clase / sesión','Para enseñar un tema','Presentación didáctica con objetivos, desarrollo y conclusiones sobre: ']);
+  $('plantillas').innerHTML=PLANT.map((p,i)=>`<div class="card" onclick="usar(${i})"><b>${p[1]}</b><span>${p[2]}</span></div>`).join('');
+  // 2. imprimir / PDF del documento
+  const barDoc=document.querySelector('#documento .bar');
+  if(barDoc){const b=document.createElement('button');b.className='btn';b.textContent='🖨 Imprimir / PDF';b.onclick=()=>window.print();
+    barDoc.insertBefore(b,$('mDoc'));}
+  // 3. borrar desde "Mis archivos" (va a una papelera en el servidor, no se pierde)
+  const base=cargarArchivos;
+  cargarArchivos=async function(){await base();
+    document.querySelectorAll('#misArchivos .card').forEach(c=>{const n=(c.querySelector('b')||{}).textContent;if(!n)return;
+      const x=document.createElement('button');x.className='borrar';x.title='Borrar';x.textContent='🗑';
+      x.onclick=async e=>{e.stopPropagation();if(!confirm('¿Borrar "'+n+'"? (queda en la papelera del servidor)'))return;
+        await post('/api/borrar',{nombre:n});cargarArchivos();};c.appendChild(x);});};
+  cargarArchivos();
+  // 4. abrir directo por enlace: /?abrir=nombre (así llegan los archivos que crea Arkani desde el chat)
+  const q=new URLSearchParams(location.search).get('abrir');
+  if(q)abrir(q).catch(()=>alert('No encontré el archivo '+q));
+})();
+</script>
+<!-- ═══ fin OFFICE_V2 ═══ -->
+
+</body></html>

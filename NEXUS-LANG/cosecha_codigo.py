@@ -86,6 +86,23 @@ TEMAS_WEB = [
     "JavaScript como texto: generar un script que agregue eventos a botones (verificar estructura con expresiones regulares)",
     "SEO básico: generar etiquetas meta, título y encabezados jerárquicos correctos",
 ]
+TEMAS_MUNDO = [   # TEMAS_MUNDO: lo que necesita el Memoverso (todo verificable en Python, sin red)
+    "tiempo real: sala de chat en memoria con asyncio (usuarios conectados, salas, mensajes a todos y privados)",
+    "FastAPI WebSocket: endpoint de chat probado con TestClient.websocket_connect",
+    "geolocalización: distancia haversine y usuarios cercanos dentro de un radio",
+    "privacidad de ubicación: redondear coordenadas a una cuadrícula y retrasar las actualizaciones",
+    "Bluetooth: identificadores efímeros que rotan cada N minutos (HMAC por intervalo) y distancia aproximada por RSSI",
+    "perfiles: visibilidad pública, privada y oculta, y quién puede ver o escribir a quién",
+    "market: inventario, carrito, órdenes y saldo con validaciones",
+    "matching social: solo mayores de 18, intereses en común, bloqueos y likes mutuos",
+    "moderación: bloquear y reportar usuarios, límite de mensajes por minuto (rate limiting)",
+    "salas virtuales: entrar y salir, capacidad máxima, posiciones de avatares en una cuadrícula",
+    "multijugador: estados de posición con marca de tiempo, interpolación y descarte de mensajes viejos",
+    "glTF: leer un archivo .glb con struct (encabezado, chunk JSON) y validar sus mallas",
+    "mapas: generar y validar GeoJSON de puntos de interés",
+    "three.js como texto: generar una página HTML con escena, cámara, luz y un objeto (verificar estructura)",
+    "WebXR como texto: página con botón de realidad aumentada y comprobación de soporte (verificar estructura)",
+]
 SISTEMA_PROPONENTE = ("Eres un profesor de programación en Python. Propón ejercicios CLAROS y AUTOCONTENIDOS "
                       "(una función o clase; sin archivos externos ni red; si el tema menciona una biblioteca, úsala; "
                       "los datos de prueba se generan dentro del código; para HTML/CSS las pruebas revisan la estructura con "
@@ -193,7 +210,7 @@ def main():
     ok = falla = 0
     print(f"[{datetime.now():%H:%M}] COSECHA DE CÓDIGO · proponente {PROPONENTE} · maestro {MAESTRO} · {a.horas} h", flush=True)
     while time.time() < fin:
-        tema = random.choice({"general": TEMAS, "ciencia": TEMAS_CIENCIA, "web": TEMAS_WEB}.get(a.temas, TEMAS + TEMAS_CIENCIA + TEMAS_WEB))
+        tema = random.choice({"general": TEMAS, "ciencia": TEMAS_CIENCIA, "web": TEMAS_WEB}.get(a.temas, TEMAS + TEMAS_CIENCIA + TEMAS_WEB + TEMAS_MUNDO))
         try:
             pedidos = proponer(tema)
         except Exception as e:

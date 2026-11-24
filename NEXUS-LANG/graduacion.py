@@ -128,30 +128,49 @@ def main():
             libs = None
     ident, detalle = examen_identidad(a.candidato)
     antes, despues = nota_conocimiento(a.candidato)
+    # ── Examen de HERRAMIENTAS y honestidad (alpha5) ──
+    import examen_herramientas as EH
+    log("🔧 Examen de HERRAMIENTAS y honestidad")
+    herr = {m: EH.examinar(m) for m in (campeon, a.candidato)}
+    try:
+        (MODELOS / a.candidato).mkdir(parents=True, exist_ok=True)
+        (MODELOS / a.candidato / "examen_herramientas.json").write_text(
+            json.dumps(herr, ensure_ascii=False, indent=1), encoding="utf-8")
+    except Exception:
+        pass
+    hc, hk = herr[a.candidato], herr[campeon]
+    pasa_herr = (hc["herramientas"] >= round(0.8 * hc["de"]) and hc["herramientas"] >= hk["herramientas"]
+                 and hc["sin_herramienta"] >= hc["de_sin"] and hc["honestidad"] >= hc["de_hon"] - 1)
 
     c, k = prog[a.candidato], prog[campeon]
     if libs:   # con examen de bibliotecas: cuenta el total de pruebas (Python general + bibliotecas)
         tc = c["pruebas"] + libs[a.candidato]["pruebas"]; tk = k["pruebas"] + libs[campeon]["pruebas"]
         print(f"  Total de pruebas (general + bibliotecas): {a.candidato} {tc} · {campeon} {tk}")
-        gana_prog = tc > tk
+        gana_prog = tc >= 0.95 * tk          # alpha5: la meta son herramientas; programación no debe caer >5 %
     else:
-        gana_prog = (c["tareas"], c["pruebas"]) > (k["tareas"], k["pruebas"])
+        gana_prog = c["pruebas"] >= 0.95 * k["pruebas"]
     pasa_ident = ident >= 3
     no_empeora = antes is None or despues is None or despues >= antes - 0.02
-    graduado = gana_prog and pasa_ident and no_empeora
+    graduado = gana_prog and pasa_ident and no_empeora and pasa_herr
 
     print("\n══════════ GRADUACIÓN ══════════")
     for m in modelos:
         print(f"  {m:28} {prog[m]['tareas']}/{prog[m]['de']} tareas · {prog[m]['pruebas']}/{prog[m]['de_pruebas']} pruebas")
     print(f"  Identidad de {a.candidato}: {ident}/{len(IDENTIDAD)}   ·   Conocimiento: {antes} → {despues}")
+    for m in (campeon, a.candidato):
+        h = herr[m]
+        print(f"  Herramientas {m:22} {h['herramientas']}/{h['de']} (nativas {h['llamadas_nativas']}, "
+              f"como texto {h['llamadas_como_texto']}) · sin herr. {h['sin_herramienta']}/{h['de_sin']} · "
+              f"honestidad {h['honestidad']}/{h['de_hon']}")
     print(f"  Programación {'✅' if gana_prog else '❌'} · Identidad {'✅' if pasa_ident else '❌'} · "
-          f"Conocimiento {'✅' if no_empeora else '❌'}")
+          f"Conocimiento {'✅' if no_empeora else '❌'} · Herramientas {'✅' if pasa_herr else '❌'}")
     print(f"\n{'🎓 SE GRADÚA: ' + a.candidato + ' supera a ' + campeon if graduado else '📚 NO se gradúa todavía: el campeón sigue siendo ' + campeon}")
 
     with open(MODELOS / "graduaciones.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({"fecha": datetime.now().isoformat(timespec="seconds"), "candidato": a.candidato,
                             "campeon": campeon, "programacion": prog, "identidad": ident, "detalle_identidad": detalle,
-                            "conocimiento": [antes, despues], "bibliotecas": libs, "graduado": graduado}, ensure_ascii=False) + "\n")
+                            "conocimiento": [antes, despues], "bibliotecas": libs, "graduado": graduado,
+                            "herramientas": {m: {k: v for k, v in h.items() if k != "detalle"} for m, h in herr.items()}}, ensure_ascii=False) + "\n")
     if graduado and a.desplegar:
         if input(f"\n¿Desplegar {a.candidato} como cerebro del Alpha? (s/n): ").strip().lower() == "s":
             subprocess.run(["bash", "desplegar_alpha1.sh", a.candidato], cwd=LANG, check=True)

@@ -188,5 +188,19 @@ def inicio():
     return send_file(AQUI / "office.html")
 
 
+
+
+# ═══ OFFICE_V2 · borrar (a papelera, reversible) ═══
+@app.post("/api/borrar")
+def borrar_archivo():
+    nombre = re.sub(r"[^\w\-]+", "_", (request.json or {}).get("nombre", ""))
+    f = ARCHIVOS / f"{nombre}.json"
+    if not nombre or not f.exists():
+        return jsonify({"error": "No existe"}), 404
+    papelera = ARCHIVOS / ".papelera"; papelera.mkdir(exist_ok=True)
+    f.rename(papelera / f"{nombre}_{datetime.now():%Y%m%d_%H%M%S}.json")
+    return jsonify({"ok": True})
+# ═══ fin OFFICE_V2 ═══
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8095)

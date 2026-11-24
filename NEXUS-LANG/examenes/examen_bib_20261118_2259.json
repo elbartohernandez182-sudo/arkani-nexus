@@ -1,0 +1,14 @@
+{
+  "arkani:latest": {
+    "tareas": 8,
+    "de": 10,
+    "pruebas": 9,
+    "de_pruebas": 12
+  },
+  "coder-arkani": {
+    "tareas": 9,
+    "de": 10,
+    "pruebas": 10,
+    "de_pruebas": 12
+  }
+}

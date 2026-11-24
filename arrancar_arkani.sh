@@ -16,18 +16,13 @@ pkill -f nexus_mapper_daemon.py
 nohup python3 nexus_mapper_daemon.py > ~/NEXUS/logs/mapper.log 2>&1 &
 sleep 2
 
-echo "Arrancando ngrok..."
-pkill ngrok
-sleep 2
-nohup ngrok http 8081 > ~/NEXUS/logs/ngrok.log 2>&1 &
-sleep 8
-
-echo "Tu URL ngrok:"
-curl http://127.0.0.1:4040/api/tunnels 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['tunnels'][0]['public_url'])"
+# ngrok DESACTIVADO (23 oct): publicaba Arkani Web (con NEXUS-RAD) a TODO internet.
+# El acceso remoto es por Tailscale: http://100.90.11.69:8081
+pkill ngrok 2>/dev/null || true
 
 echo ""
-echo "Arkani Web:    http://192.168.100.29:8081"
-echo "Mapper Daemon: http://192.168.100.29:5010"
+echo "Arkani Web:    http://192.168.100.49:8081  ·  Tailscale http://100.90.11.69:8081"
+echo "Mapper Daemon: http://192.168.100.49:5010"
 echo "LISTO"
 
 # Auto-actualizar contexto para Claude

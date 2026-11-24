@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda · Arkani</title>
+<style>
+  :root { --c:#00e5ff; --ct:#00e5ff22; --oro:#ffb000; --ok:#00ff88; --mal:#ff4466; --f:#05070d; --p:#0a1220; --t:#cfefff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:radial-gradient(ellipse at 50% -20%, #0b2a3a, var(--f) 60%); color:var(--t);
+         font-family:'Courier New',monospace; min-height:100vh; padding:14px 16px; }
+  h1 { font-size:1em; letter-spacing:4px; color:var(--c); text-shadow:0 0 10px var(--c); margin-bottom:10px; }
+  .fila { display:flex; gap:14px; flex-wrap:wrap; }
+  .caja { background:var(--p); border:1px solid var(--ct); padding:12px; flex:1; min-width:280px;
+          clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px); }
+  .caja h2 { font-size:.72em; letter-spacing:2px; color:var(--c); margin-bottom:8px; }
+  label { display:block; font-size:.7em; color:#7fdfff; margin:6px 0 2px; }
+  input, textarea, select { width:100%; background:#05070d; border:1px solid var(--ct); color:var(--t); padding:6px;
+          font-family:inherit; font-size:.85em; }
+  .dos { display:flex; gap:8px; } .dos > div { flex:1; }
+  button { background:#00e5ff18; border:1px solid var(--c); color:var(--c); padding:7px 12px; cursor:pointer;
+           font-family:inherit; letter-spacing:1px; margin-top:10px; }
+  button:hover { background:#00e5ff33; }
+  .mes { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; font-size:.72em; }
+  .mes .cab { color:#7fdfff; text-align:center; padding:3px 0; }
+  .mes .d { min-height:42px; border:1px solid #00e5ff14; padding:3px; cursor:pointer; position:relative; }
+  .mes .d.hoy { border-color:var(--c); box-shadow:inset 0 0 8px #00e5ff44; }
+  .mes .d.otro { opacity:.35; }
+  .mes .d .n { position:absolute; bottom:2px; right:4px; color:var(--oro); font-weight:bold; }
+  .nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:.8em; }
+  .nav button { margin:0; padding:2px 10px; }
+  .dia { color:var(--oro); font-size:.75em; letter-spacing:1px; margin:10px 0 4px; border-bottom:1px solid #ffb00022; }
+  .ev { display:flex; gap:8px; align-items:baseline; font-size:.82em; padding:4px 0; border-bottom:1px dashed #00e5ff10; }
+  .ev .h { color:var(--ok); min-width:46px; }
+  .ev .t { flex:1; } .ev .l { color:#7fa; font-size:.85em; }
+  .ev .x { color:var(--mal); cursor:pointer; border:0; background:none; margin:0; padding:0 4px; }
+  .nota { font-size:.7em; color:#7fdfff99; margin-top:8px; word-break:break-all; }
+  #msg { font-size:.75em; color:var(--ok); min-height:1em; margin-top:6px; }
+</style>
+</head>
+<body>
+<h1>📅 AGENDA · ARKANI</h1>
+<div class="fila">
+  <div class="caja" style="max-width:360px">
+    <h2>NUEVO COMPROMISO</h2>
+    <label>¿Qué?</label><input id="titulo" placeholder="Dentista, Junta con Memo, Pagar la luz…">
+    <div class="dos"><div><label>Fecha</label><input id="fecha" type="date"></div>
+                     <div><label>Hora</label><input id="hora" type="time" value="09:00"></div></div>
+    <div class="dos"><div><label>Dura (min)</label><input id="dur" type="number" value="60" min="5"></div>
+                     <div><label>Avisar antes</label>
+                       <select id="rec"><option value="0">a la hora</option><option value="10">10 min</option>
+                         <option value="30" selected>30 min</option><option value="60">1 hora</option>
+                         <option value="1440">1 día</option></select></div></div>
+    <label>Lugar</label><input id="lugar" placeholder="opcional">
+    <label>Notas</label><textarea id="notas" rows="2" placeholder="opcional"></textarea>
+    <button onclick="guardar()">＋ AGENDAR</button>
+    <div id="msg"></div>
+    <div class="nota">También en el chat: "agenda dentista mañana a las 5 pm" · "¿qué tengo esta semana?"<br>
+      Calendario del teléfono (con Tailscale): suscríbete a <span id="ics"></span></div>
+  </div>
+  <div class="caja">
+    <div class="nav"><button onclick="mover(-1)">◀</button><h2 id="tituloMes" style="margin:0"></h2><button onclick="mover(1)">▶</button></div>
+    <div class="mes" id="mes"></div>
+  </div>
+  <div class="caja">
+    <h2>PRÓXIMOS 30 DÍAS</h2>
+    <div id="lista"></div>
+  </div>
+</div>
+<script>
+const DIAS=['lun','mar','mié','jue','vie','sáb','dom'];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+let base=new Date(); base.setDate(1);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+document.getElementById('fecha').value=iso(new Date());
+document.getElementById('ics').textContent=location.origin+'/agenda.ics';
+async function api(desde,hasta){ return (await fetch('/agenda/api?desde='+desde+'&hasta='+hasta)).json(); }
+async function pintarMes(){
+  const a=new Date(base), ini=new Date(a); ini.setDate(1-((a.getDay()+6)%7));
+  const fin=new Date(ini); fin.setDate(ini.getDate()+42);
+  const evs=await api(iso(ini),iso(fin)); const cuenta={};
+  evs.forEach(e=>{const k=e.inicio.slice(0,10); cuenta[k]=(cuenta[k]||0)+1;});
+  document.getElementById('tituloMes').textContent=MESES[a.getMonth()].toUpperCase()+' '+a.getFullYear();
+  let h=DIAS.map(d=>'<div class="cab">'+d+'</div>').join('');
+  for(let i=0;i<42;i++){ const d=new Date(ini); d.setDate(ini.getDate()+i); const k=iso(d);
+    h+='<div class="d'+(k===iso(new Date())?' hoy':'')+(d.getMonth()!==a.getMonth()?' otro':'')+'" onclick="elegir(\''+k+'\')">'+d.getDate()+
+       (cuenta[k]?'<span class="n">'+cuenta[k]+'</span>':'')+'</div>'; }
+  document.getElementById('mes').innerHTML=h;
+}
+async function pintarLista(){
+  const hoy=new Date(), fin=new Date(); fin.setDate(hoy.getDate()+30);
+  const evs=await api(iso(hoy),iso(fin)); let h='', dia='';
+  if(!evs.length) h='<div class="ev">Nada agendado. 🎉</div>';
+  evs.forEach(e=>{ const d=new Date(e.inicio); const k=e.inicio.slice(0,10);
+    if(k!==dia){ dia=k; h+='<div class="dia">'+DIAS[(d.getDay()+6)%7].toUpperCase()+' '+d.getDate()+' '+MESES[d.getMonth()]+'</div>'; }
+    h+='<div class="ev"><span class="h">'+e.inicio.slice(11,16)+'</span><span class="t">#'+e.id+' '+esc(e.titulo)+
+       (e.lugar?' <span class="l">· '+esc(e.lugar)+'</span>':'')+'</span><button class="x" title="Cancelar" onclick="borrar('+e.id+')">✕</button></div>'; });
+  document.getElementById('lista').innerHTML=h;
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function elegir(k){ document.getElementById('fecha').value=k; document.getElementById('titulo').focus(); }
+function mover(n){ base.setMonth(base.getMonth()+n); pintarMes(); }
+async function guardar(){
+  const t=document.getElementById('titulo').value.trim(); if(!t){ return msg('Escribe qué es.', true); }
+  const r=await fetch('/agenda/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    titulo:t, fecha:document.getElementById('fecha').value, hora:document.getElementById('hora').value,
+    duracion_min:+document.getElementById('dur').value, recordar_min:+document.getElementById('rec').value,
+    lugar:document.getElementById('lugar').value, notas:document.getElementById('notas').value})});
+  const d=await r.json(); msg(d.texto||d.error, !r.ok);
+  if(r.ok){ ['titulo','lugar','notas'].forEach(i=>document.getElementById(i).value=''); refrescar(); }
+}
+async function borrar(id){ if(!confirm('¿Cancelar el evento #'+id+'?')) return;
+  const d=await (await fetch('/agenda/api/'+id,{method:'DELETE'})).json(); msg(d.texto); refrescar(); }
+function msg(t,mal){ const m=document.getElementById('msg'); m.textContent=t; m.style.color=mal?'var(--mal)':'var(--ok)'; }
+function refrescar(){ pintarMes(); pintarLista(); }
+refrescar(); setInterval(refrescar, 60000);
+</script>
+</body>
+</html>

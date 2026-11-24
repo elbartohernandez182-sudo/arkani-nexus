@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ARKANI NEXUS v6.1</title>
+    <title>ARKANI NEXUS v7</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.4/socket.io.min.js">
 // ══════════════════════════════════════════════════════════
 // MODO FULLSCREEN AVATAR — F11
@@ -1506,7 +1506,7 @@ function switchM2mSub(sub) {
 }
 
 // ── SOCKET ───────────────────────────────────
-socket.on('connect', () => addMsg('system','🔗 Arkani Nexus v6.1 Conectado'));
+socket.on('connect', () => {});  /* FASE0: el aviso de conexion lo manda el servidor (evento status) */
 socket.on('status', d => addMsg('system', d.msg));
 socket.on('typing', d => document.getElementById('typingInd').style.display = d.status?'block':'none');
 socket.on('respuesta', d => {
@@ -2758,5 +2758,386 @@ async function prefRestablecer(){const p={};prefPintar(p);prefAplicar(p);await f
     };
 })();
 </script>
+<!-- ═══ ARKANI-V7 · piel J.A.R.V.I.S. + HUD + multitarea (se inserta antes de </body>) ═══ -->
+<style id="arkani-v7-css">
+  :root { --v7-cian:#00e5ff; --v7-cian-t:#00e5ff22; --v7-oro:#ffb000; --v7-ok:#00ff88; --v7-mal:#ff4466;
+          --v7-fondo:#05070d; --v7-panel:#0a1220cc; }
+  body { background: radial-gradient(ellipse at 50% -10%, #0b2a3a 0%, var(--v7-fondo) 55%) !important; }
+  body::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:9998;
+    background: repeating-linear-gradient(0deg, #00e5ff05 0px, #00e5ff05 1px, transparent 1px, transparent 3px); }
+  .header { background: linear-gradient(180deg,#0a1626ee,#05070dee) !important; border-bottom:1px solid var(--v7-cian-t) !important;
+            box-shadow: 0 0 24px #00e5ff18; position:relative; }
+  .header::before, .header::after { content:""; position:absolute; bottom:-1px; width:120px; height:2px; background:var(--v7-cian);
+            box-shadow:0 0 10px var(--v7-cian); }
+  .header::before { left:0 } .header::after { right:0 }
+  .header { gap:14px; }
+  .header h1 { display:flex; align-items:center; gap:10px; white-space:nowrap; }
+  #v7Reactor { width:30px; height:30px; border-radius:50%; position:relative; flex-shrink:0;
+    background: radial-gradient(circle, #ffffff 0 12%, #7ff6ff 18%, #00e5ff55 34%, transparent 36%),
+                conic-gradient(from 0deg, #00e5ff00, #00e5ff, #00e5ff00 30%, #00e5ff 55%, #00e5ff00 80%);
+    box-shadow: 0 0 14px #00e5ff99, inset 0 0 8px #00e5ff; animation: v7gira 6s linear infinite; }
+  #v7Reactor.ocupado { box-shadow:0 0 18px var(--v7-oro); filter:hue-rotate(160deg); animation-duration:1.5s; }
+  @keyframes v7gira { to { transform: rotate(360deg); } }
+  .v7-hud { display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex:1; justify-content:center; }
+  .v7-chip { border:1px solid var(--v7-cian-t); border-radius:3px; padding:2px 8px; font-size:.68em; letter-spacing:1px;
+    color:#7fdfff; background:#00e5ff08; clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); }
+  .v7-chip b { color:#e8fbff; font-weight:600; margin-left:4px; }
+  .v7-chip.alerta { border-color:var(--v7-oro); color:var(--v7-oro); }
+  .v7-chip.alerta b { color:#ffe08a; }
+  .v7-barra { display:inline-block; width:46px; height:5px; background:#00e5ff18; margin-left:5px; vertical-align:middle; }
+  .v7-barra i { display:block; height:100%; background:linear-gradient(90deg,var(--v7-ok),var(--v7-cian)); width:0%; transition:width .6s; }
+  .v7-svc { display:inline-block; width:7px; height:7px; border-radius:50%; margin:0 2px 0 6px; background:#334; }
+  .v7-svc.on { background:var(--v7-ok); box-shadow:0 0 6px var(--v7-ok); }
+  .tabs { background: linear-gradient(180deg,#07101c,#04060b) !important; }
+  .tab.active { text-shadow:0 0 8px currentColor; }
+  .main-area, .sidebar { backdrop-filter: blur(2px); }
+  /* ── multitarea: ventana lateral que NO se recarga al cambiar de pestaña ── */
+  #v7Dock { display:none; order:2; width:42%; min-width:340px; max-width:70%; border-left:1px solid var(--v7-cian-t);
+            background:var(--v7-panel); flex-direction:column; position:relative; }
+  body.v7-dock-on #v7Dock { display:flex; }
+  #v7Dock .v7-dock-bar { display:flex; gap:4px; align-items:center; padding:5px 6px; border-bottom:1px solid var(--v7-cian-t);
+            font-size:.7em; letter-spacing:1px; color:#7fdfff; flex-wrap:wrap; }
+  #v7Dock .v7-dock-bar button { background:#00e5ff10; border:1px solid var(--v7-cian-t); color:#bff; font-family:inherit;
+            font-size:1em; padding:3px 7px; cursor:pointer; border-radius:2px; }
+  #v7Dock .v7-dock-bar button.on { background:#00e5ff33; color:#fff; }
+  #v7Dock .v7-marcos { flex:1; position:relative; }
+  #v7Dock iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#05070d; display:none; }
+  #v7Dock iframe.on { display:block; }
+  #v7Dock pre { position:absolute; inset:0; margin:0; padding:12px; overflow:auto; color:#bfefff; font-size:.75em;
+            white-space:pre-wrap; display:none; }
+  #v7Dock pre.on { display:block; }
+  #v7Tirador { position:absolute; left:-4px; top:0; bottom:0; width:8px; cursor:col-resize; }
+  #v7BotonDock { margin-left:8px; cursor:pointer; }
+  @media (max-width: 900px) { #v7Dock { position:fixed; inset:48px 0 24px 0; width:auto; max-width:none; z-index:50; } }
+</style>
+<div id="v7Dock">
+  <div id="v7Tirador" title="Arrastra para cambiar el ancho"></div>
+  <div class="v7-dock-bar">
+    <span>⧉ MULTITAREA</span>
+    <button data-v7="rad">🩻 RAD</button><button data-v7="arte">🎨 ARTE</button><button data-v7="maker">🎬 MAKER</button>
+    <button data-v7="visual">◈ VISUAL</button><button data-v7="funciones">➕ FUNC</button><button data-v7="office">📄 OFFICE</button>
+    <button data-v7="agenda">📅 AGENDA</button><button data-v7="escritorio">🖥 ESCRITORIO</button><button data-v7="vigia">🔭 VIGÍA</button>
+    <button onclick="v7Dock(false)" style="margin-left:auto" title="Cerrar (Alt+M)">✕</button>
+  </div>
+  <div class="v7-marcos" id="v7Marcos"></div>
+</div>
+<script id="arkani-v7-js">
+(function(){
+  const PUERTOS = {rad:8090, arte:8096, maker:8098, visual:8102, funciones:8097, office:8095, escritorio:8100};
+  const guarda = (k,v)=>{ try{ localStorage.setItem('v7_'+k, JSON.stringify(v)); }catch(e){} };
+  const lee = (k,d)=>{ try{ const v=localStorage.getItem('v7_'+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } };
+  // ── HUD en la cabecera ──
+  const h1 = document.querySelector('.header h1');
+  if (h1) {
+    h1.innerHTML = h1.innerHTML.replace(/ARKANI NEXUS v[\d.]+/, 'ARKANI NEXUS v7');
+    const r = document.createElement('span'); r.id='v7Reactor'; r.title='Núcleo de Arkani'; h1.prepend(r);
+  }
+  document.title = 'ARKANI NEXUS v7';
+  const stats = document.querySelector('.header-stats');
+  const hud = document.createElement('div'); hud.className='v7-hud';
+  hud.innerHTML =
+    '<span class="v7-chip" id="v7Motor">MOTOR<b>—</b></span>' +
+    '<span class="v7-chip">GPU<b id="v7Gpu">—</b><span class="v7-barra"><i id="v7GpuB"></i></span></span>' +
+    '<span class="v7-chip">VRAM<b id="v7Vram">—</b><span class="v7-barra"><i id="v7VramB"></i></span></span>' +
+    '<span class="v7-chip">RAM<b id="v7RamH">—</b></span>' +
+    '<span class="v7-chip" id="v7Entr" style="display:none">ENTRENANDO<b>—</b></span>' +
+    '<span class="v7-chip" id="v7Svcs" title="OmniRoute · Escritorio · VISUAL · M2M · ARTE · RAD">SERVICIOS</span>' +
+    '<span class="v7-chip" id="v7BotonDock" title="Multitarea (Alt+M)">⧉ MULTITAREA</span>';
+  if (stats) stats.parentNode.insertBefore(hud, stats); else document.body.prepend(hud);
+  // ── multitarea ──
+  const dock = document.getElementById('v7Dock'), marcos = document.getElementById('v7Marcos');
+  const layout = document.querySelector('.body-layout');
+  if (layout) layout.appendChild(dock);
+  const url = m => m === 'agenda' ? '/agenda' : location.protocol + '//' + location.hostname + ':' + PUERTOS[m] + '/';
+  function abrir(m){
+    let el = document.getElementById('v7m_'+m);
+    if (!el) {
+      if (m === 'vigia') { el = document.createElement('pre'); el.textContent='Cargando reporte del Vigía…';
+        fetch('/hud/vigia').then(r=>r.text()).then(t=>el.textContent=t).catch(()=>el.textContent='Sin reporte'); }
+      else { el = document.createElement('iframe'); el.src = url(m); el.loading='lazy'; }
+      el.id='v7m_'+m; marcos.appendChild(el);
+    }
+    marcos.querySelectorAll('iframe,pre').forEach(x=>x.classList.toggle('on', x===el));
+    dock.querySelectorAll('[data-v7]').forEach(b=>b.classList.toggle('on', b.dataset.v7===m));
+    guarda('modulo', m); v7Dock(true);
+  }
+  window.v7Dock = function(on){ document.body.classList.toggle('v7-dock-on', on); guarda('dock', on);
+    if (on && !marcos.querySelector('.on')) abrir(lee('modulo','rad')); };
+  dock.querySelectorAll('[data-v7]').forEach(b=>b.onclick=()=>abrir(b.dataset.v7));
+  document.getElementById('v7BotonDock').onclick=()=>v7Dock(!document.body.classList.contains('v7-dock-on'));
+  dock.style.width = lee('ancho', '42%');
+  const tir = document.getElementById('v7Tirador');
+  tir.onmousedown = e => { e.preventDefault(); marcos.style.pointerEvents='none';
+    const mover = ev => { const w = Math.max(340, window.innerWidth - ev.clientX - (document.querySelector('.tabs')||{offsetWidth:0}).offsetWidth);
+      dock.style.width = w + 'px'; };
+    const soltar = () => { document.removeEventListener('mousemove', mover); document.removeEventListener('mouseup', soltar);
+      marcos.style.pointerEvents=''; guarda('ancho', dock.style.width); };
+    document.addEventListener('mousemove', mover); document.addEventListener('mouseup', soltar); };
+  if (lee('dock', false)) v7Dock(true);
+  // ── pestaña 📅 AGENDA en el menú (abre la agenda en la ventana de multitarea) ──
+  const chatTab = document.getElementById('tabChat');
+  if (chatTab) { const t = document.createElement('div'); t.className='tab'; t.id='tabAgendaV7'; t.textContent='📅 AGENDA';
+    t.onclick = () => abrir('agenda'); chatTab.insertAdjacentElement('afterend', t); }
+  // ── recordatorios: aviso en pantalla + notificación del navegador + sonido ──
+  const caja = document.createElement('div'); caja.id='v7Avisos';
+  caja.style.cssText='position:fixed;right:18px;bottom:40px;z-index:9999;display:flex;flex-direction:column;gap:8px;max-width:340px';
+  document.body.appendChild(caja);
+  function sonar(){ try{ const a=new (window.AudioContext||window.webkitAudioContext)(), o=a.createOscillator(), g=a.createGain();
+    o.frequency.value=880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.15,a.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.8); o.start(); o.stop(a.currentTime+.8);}catch(e){} }
+  async function avisos(){
+    try {
+      const lista = await (await fetch('/agenda/avisos')).json();
+      lista.forEach(e => {
+        const d = document.createElement('div');
+        d.style.cssText='background:#0a1626f2;border:1px solid #ffb000;color:#ffe08a;padding:10px 12px;font-size:.8em;'+
+          'box-shadow:0 0 18px #ffb00055;cursor:pointer;font-family:inherit';
+        d.innerHTML = '⏰ <b>'+e.titulo.replace(/</g,'&lt;')+'</b><br>'+e.texto+(e.lugar?' · '+e.lugar.replace(/</g,'&lt;'):'')+
+          '<br><small style="opacity:.7">clic para cerrar</small>';
+        d.onclick = () => d.remove(); caja.appendChild(d); sonar();
+        try { if (window.Notification && Notification.permission === 'granted') new Notification('Arkani · '+e.titulo, {body:e.texto}); } catch(x) {}
+      });
+    } catch(e) {}
+  }
+  try { if (window.Notification && Notification.permission === 'default') document.addEventListener('click', () => Notification.requestPermission(), {once:true}); } catch(e) {}
+  avisos(); setInterval(avisos, 30000);
+  // ── atajos: Alt+M multitarea · Alt+1…9 pestañas del menú ──
+  document.addEventListener('keydown', e => {
+    if (!e.altKey) return;
+    if (e.key === 'm' || e.key === 'M') { e.preventDefault(); v7Dock(!document.body.classList.contains('v7-dock-on')); }
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 9) { const t = document.querySelectorAll('.tabs .tab')[n-1]; if (t) { e.preventDefault(); t.click(); } }
+  });
+  // ── datos del HUD ──
+  const pon = (id, txt) => { const el=document.getElementById(id); if (el) el.textContent = txt; };
+  async function hudTick(){
+    try {
+      const d = await (await fetch('/hud')).json();
+      document.querySelector('#v7Motor b').textContent = (d.motor||'—').replace('arkani-','').toUpperCase();
+      pon('v7Gpu', d.gpu_pct!=null ? d.gpu_pct+'%' : '—');
+      document.getElementById('v7GpuB').style.width = (d.gpu_pct||0)+'%';
+      pon('v7Vram', d.vram_total ? d.vram_usada.toFixed(1)+'/'+d.vram_total.toFixed(0)+' GB' : '—');
+      document.getElementById('v7VramB').style.width = d.vram_total ? (100*d.vram_usada/d.vram_total)+'%' : '0%';
+      pon('v7RamH', d.ram_total ? d.ram_usada.toFixed(1)+'/'+d.ram_total.toFixed(0)+' GB' : '—');
+      const en = document.getElementById('v7Entr');
+      en.style.display = d.entrenando ? '' : 'none'; en.classList.toggle('alerta', !!d.entrenando);
+      if (d.entrenando) en.querySelector('b').textContent = d.entrenando;
+      document.getElementById('v7Reactor').classList.toggle('ocupado', !!d.entrenando);
+      const s = d.servicios||{};
+      document.getElementById('v7Svcs').innerHTML = 'SERVICIOS' + Object.keys(s).map(k =>
+        '<span class="v7-svc'+(s[k]?' on':'')+'" title="'+k+'"></span>').join('');
+      const vb = document.querySelector('[data-v7="vigia"]');
+      if (vb) vb.textContent = '🔭 VIGÍA' + (d.vigia ? ' ('+d.vigia+')' : '');
+    } catch(e) {}
+  }
+  hudTick(); setInterval(hudTick, 5000);
+})();
+</script>
+<!-- ═══ fin ARKANI-V7 ═══ -->
+
+<!-- ═══ INTERFAZ_V1 · accesos directos + agenda sola + menú del diseñador ═══ -->
+<script id="arkani-interfaz-v1">
+(function(){
+  if (window.__interfazV1) return; window.__interfazV1 = true;
+  const esc = t => String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  // ── 1. Módulos con página propia → se abren en otra pestaña del navegador ──
+  // Los puertos salen de modulos.json (/modulos/estado). Si un módulo recibe puerto después (SAM, WORLD…),
+  // se vuelve acceso directo solo. Sin puerto, se queda el panel de siempre.
+  let puertos = {rad:8090, office:8095, arte:8096, funciones:8097, maker:8098}, rutas = {};
+  const INTEGRADOS = ['pack'];                       // viven dentro de esta página
+  async function cargarPuertos(){
+    try {
+      const d = await (await fetch('/modulos/estado')).json();
+      const p = {}, r = {};
+      (d.modulos||[]).forEach(m => { if (m.puerto && !INTEGRADOS.includes(m.clave)) { p[m.clave] = m.puerto; r[m.clave] = m.ruta || '/'; } });
+      if (Object.keys(p).length) { puertos = p; rutas = r; }
+    } catch(e) {}
+  }
+  cargarPuertos(); setInterval(cargarPuertos, 60000);
+  window.interfazUrlModulo = m => puertos[m] ? location.protocol + '//' + location.hostname + ':' + puertos[m] + (rutas[m] || '/') : null;
+
+  const base = switchTab;
+  switchTab = function(tab){
+    const u = window.interfazUrlModulo(tab);
+    if (u) {
+      // misma pestaña del navegador por módulo: si ya está abierta, solo se enfoca
+      const w = window.open(u, 'nexus_' + tab);
+      if (w) { try { w.focus(); } catch(e) {} return; }
+      // si el navegador bloqueó la ventana (p. ej. Arkani la pidió sin clic), se muestra el panel de siempre
+    }
+    base(tab);
+    if (tab === 'agenda') {
+      const f = document.querySelector('#panelAgenda iframe');
+      if (f && (!f.src || f.src === 'about:blank')) f.src = '/agenda';
+    }
+  };
+
+  // ── 2. AGENDA sola, en la zona principal (sin la barra de multitarea) ──
+  const main = document.querySelector('.main-area');
+  if (main && !document.getElementById('panelAgenda')) {
+    const pan = document.createElement('div'); pan.className = 'tab-panel'; pan.id = 'panelAgenda';
+    pan.innerHTML = '<iframe title="Agenda" style="flex:1;width:100%;border:0;background:#05070d"></iframe>';
+    main.appendChild(pan);
+  }
+  const tA = document.getElementById('tabAgendaV7') || document.getElementById('tabAgenda');
+  if (tA) { tA.id = 'tabAgenda'; tA.onclick = () => switchTab('agenda'); }
+
+  // ── 3. Clic en ARKANI (avatar o nombre) → menú del diseñador de software ──
+  function nivel(){ try { return localStorage.getItem('nexus_nivel') || 'alpha'; } catch(e) { return 'alpha'; } }
+  function cerrarMenu(){ const m = document.getElementById('menuDisenador'); if (m) m.remove(); }
+  function irEditor(texto){
+    switchTab('editor');
+    const inp = document.getElementById('tallerPedido');
+    if (inp) { inp.value = texto; inp.focus(); inp.setSelectionRange(texto.length, texto.length); }
+  }
+  const OPCIONES = [
+    {dev:1, t:'🛠️ DISEÑADOR DE SOFTWARE', titulo:1},
+    {dev:1, t:'✏️ Modificar la interfaz', f:()=>irEditor('modifica: templates/index.html — ')},
+    {dev:1, t:'🧩 Programar algo nuevo (Taller)', f:()=>irEditor('')},
+    {dev:1, t:'➕ Agregar función', f:()=>switchTab('funciones')},
+    {dev:1, t:'🧬 Capacidades y habilidades', f:()=>switchTab('intro')},
+    {dev:1, t:'⚠️ Revisar errores', f:()=>{ if (typeof escanearErrores==='function') escanearErrores(); else switchTab('errores'); }},
+    {dev:1, t:'📁 Explorador de archivos', f:()=>switchTab('explorer')},
+    {dev:1, t:'📡 M2M · nodos', f:()=>switchTab('m2m')},
+    {dev:0, t:'🎨 MI ARKANI', titulo:1},
+    {dev:0, t:'🖼️ Avatar y nombre', f:()=>switchTab('avatar')},
+    {dev:0, t:'🎛️ Colores, letra y menús', f:()=>{ switchTab('beta'); const s=document.getElementById('prefSeccion'); if (s) s.scrollIntoView({behavior:'smooth'}); }},
+    {dev:0, t:'🖥️ Pantalla completa (F11)', f:()=>{ if (typeof abrirFullscreen==='function') abrirFullscreen(); }},
+  ];
+  function abrirMenu(ev){
+    cerrarMenu();
+    const esDev = nivel() !== 'beta';
+    const m = document.createElement('div'); m.id = 'menuDisenador'; m.className = 'conv-popup';
+    m.style.left = Math.min(ev.clientX + 8, window.innerWidth - 250) + 'px';
+    m.style.top = Math.min(ev.clientY, window.innerHeight - 380) + 'px';
+    m.style.minWidth = '230px';
+    OPCIONES.filter(o => esDev || !o.dev).forEach((o, i) => {
+      const d = document.createElement('div');
+      if (o.titulo) { d.style.cssText = 'cursor:default;color:#00e5ff;font-size:.7em;letter-spacing:2px;padding:6px 10px 2px'; d.textContent = o.t; }
+      else { d.textContent = o.t; d.onclick = e => { e.stopPropagation(); cerrarMenu(); o.f(); }; }
+      m.appendChild(d);
+    });
+    document.body.appendChild(m);
+    setTimeout(() => document.addEventListener('click', cerrarMenu, {once:true}), 0);
+  }
+  window.interfazAbrirMenu = abrirMenu;
+  let espera = null;
+  const img = document.getElementById('avatarImg'), nom = document.getElementById('sidebarNombre');
+  if (img) {
+    img.style.cursor = 'pointer'; img.title = 'Clic: diseñador · doble clic o F11: pantalla completa';
+    img.addEventListener('click', ev => { ev.stopPropagation(); clearTimeout(espera); espera = setTimeout(() => abrirMenu(ev), 260); });
+    img.addEventListener('dblclick', () => { clearTimeout(espera); cerrarMenu(); });
+  }
+  if (nom) { nom.removeAttribute('onclick'); nom.onclick = ev => { ev.stopPropagation(); abrirMenu(ev); }; nom.title = 'Diseñador de software'; }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenu(); });
+
+  // ── 4. Pantalla completa del avatar: el código viejo quedó dentro de la etiqueta del CDN y nunca corría ──
+  if (typeof window.abrirFullscreen !== 'function') {
+    window.abrirFullscreen = function(){
+      const fs = document.getElementById('avatarFullscreen'); if (!fs) return;
+      const a = document.getElementById('avatarImg'), fi = document.getElementById('avatarFullscreenImg');
+      if (a && fi && a.src) fi.src = a.src;
+      const n = document.getElementById('sidebarNombre'), fn = document.getElementById('avatarFullscreenNombre');
+      if (n && fn) fn.textContent = n.textContent || 'ARKANI';
+      fs.classList.add('activo');
+      if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
+    };
+    window.cerrarFullscreen = function(){
+      const fs = document.getElementById('avatarFullscreen'); if (fs) fs.classList.remove('activo');
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{});
+    };
+    if (img) img.addEventListener('dblclick', () => window.abrirFullscreen());
+    document.addEventListener('keydown', e => {
+      const fs = document.getElementById('avatarFullscreen');
+      if (e.key === 'F11') { e.preventDefault(); (fs && fs.classList.contains('activo')) ? window.cerrarFullscreen() : window.abrirFullscreen(); }
+      if (e.key === 'Escape') window.cerrarFullscreen();
+    });
+  }
+})();
+</script>
+<!-- ═══ fin INTERFAZ_V1 ═══ -->
+
+<!-- ═══ PACK_V4 · panel NEXUS-PACK con el formato v4 (.nxf4) ═══ -->
+<script id="arkani-pack-v4">
+(function(){
+  if (window.__packV4) return; window.__packV4 = true;
+  const $p = id => document.getElementById(id);
+  const kb = n => n > 1048576 ? (n/1048576).toFixed(2)+' MB' : (n/1024).toFixed(1)+' KB';
+  const panel = $p('panelPack'); if (!panel) return;
+  // textos del encabezado y pie
+  const sub = panel.querySelector('.mod-sub'); if (sub) sub.textContent = 'Formato .nxf4 · corte por contenido · diccionario Arkani v2 · AES-256 opcional · verificación bit a bit · abre .nxf viejos';
+  panel.querySelectorAll('div').forEach(d => { if (d.children.length === 0 && /Wardenclyffe v1\.0/.test(d.textContent)) d.textContent = 'NEXUS-PACK v4';
+    if (d.children.length === 0 && /ZLIB compresi/.test(d.textContent)) d.textContent = 'Formato .nxf4: lo repetido se guarda una vez · cada bloque con el mejor de zstd/diccionario/LZMA · huella BLAKE2b por bloque'; });
+  panel.querySelectorAll('.mod-card-title').forEach(t => { t.textContent = t.textContent.replace('→ .nxf', '→ .nxf4').replace('EXTRAER .nxf', 'EXTRAER .nxf4 / .nxf').replace('INFO .nxf', 'INFO .nxf4 / .nxf'); });
+  ['packInputExtraer','packInputInfo'].forEach(id => { const i = $p(id); if (i) i.accept = '.nxf,.nxf3,.nxf4'; });
+  // contraseña y carpeta
+  const campo = (id, ph) => { const i = document.createElement('input'); i.type = 'password'; i.id = id; i.placeholder = ph; i.autocomplete = 'new-password';
+    i.style.cssText = 'width:100%;background:#050508;border:1px solid #ff884433;color:#ccc;padding:5px;border-radius:4px;font-family:Courier New;font-size:0.8em;margin:0 0 6px'; return i; };
+  const nom = $p('packNombreSalida'); if (nom) nom.after(campo('packPw', '🔒 Contraseña (opcional)'));
+  const ext = $p('packInputExtraer'); if (ext) ext.after(campo('packPwExtraer', '🔒 Contraseña (si tiene)'));
+  const dir = document.createElement('input'); dir.type = 'file'; dir.id = 'packInputCarpeta'; dir.style.display = 'none'; dir.webkitdirectory = true; dir.multiple = true;
+  dir.onchange = () => { if (dir.files.length) packMostrarArchivos(Array.from(dir.files)); };
+  const bCarpeta = document.createElement('button'); bCarpeta.className = 'btn btn-sm'; bCarpeta.textContent = '📁 Elegir carpeta';
+  bCarpeta.style.cssText = 'border-color:#ff884466;color:#ff8844;width:100%;margin-top:6px'; bCarpeta.onclick = () => dir.click();
+  const drop = $p('packDropComprimir'); if (drop) { drop.after(dir); drop.after(bCarpeta); }
+  const desc = document.createElement('div'); desc.id = 'packDescarga'; desc.style.cssText = 'margin-top:6px;font-size:0.8em';
+  const btnC = panel.querySelector('button[onclick="packComprimir()"]'); if (btnC) btnC.after(desc);
+
+  window.packComprimir = async function(){
+    if (!_packFiles.length) { packLog('❌ Selecciona archivos o una carpeta primero'); return; }
+    const nombre = ($p('packNombreSalida').value || 'paquete_nexus').trim();
+    const fd = new FormData();
+    _packFiles.forEach(f => fd.append('archivos', f, f.webkitRelativePath || f.name));
+    fd.append('nombre', nombre); fd.append('password', ($p('packPw') || {}).value || '');
+    packLog('📦 Comprimiendo ' + _packFiles.length + ' archivo(s) → ' + nombre + '.nxf4 …'); desc.textContent = '';
+    try {
+      const d = await (await fetch('/pack4/comprimir', {method:'POST', body:fd})).json();
+      if (!d.ok) { packLog('⚠️ ' + (d.error || 'Error')); return; }
+      packLog('✅ ' + d.archivo + ' · ' + kb(d.size_orig) + ' → ' + kb(d.size_comp) + ' (ahorro ' + d.ratio + '%) · bloques únicos ' + d.bloques + (d.cifrado ? ' · 🔒 cifrado' : ''));
+      packLog('📘 Diccionario: ' + d.diccionario + ' · métodos: ' + Object.entries(d.metodos).map(e => e.join(' ')).join(', '));
+      packLog('💾 Guardado en ' + d.ruta);
+      desc.innerHTML = '<a href="' + d.descarga + '" style="color:#ff8844">⬇ Descargar ' + d.archivo + '</a>';
+    } catch(e) { packLog('⚠️ El servidor no respondió: ' + e); }
+  };
+  window.packDropExtraer = function(e){ e.preventDefault(); const f = e.dataTransfer.files[0];
+    if (f && /\.nxf[34]?$/i.test(f.name)) packMostrarNxf(f); else packLog('❌ Arrastra un .nxf4, .nxf3 o .nxf'); };
+  window.packExtraer = async function(){
+    if (!_packNxf) { packLog('❌ Selecciona un paquete primero'); return; }
+    const fd = new FormData(); fd.append('archivo', _packNxf); fd.append('password', ($p('packPwExtraer') || {}).value || '');
+    packLog('📂 Extrayendo ' + _packNxf.name + ' …');
+    try {
+      const d = await (await fetch('/pack4/extraer', {method:'POST', body:fd})).json();
+      if (d.ok) packLog('✅ ' + d.archivos + ' archivo(s) en ' + d.destino + ' · formato ' + d.formato + (d.verificado ? ' · verificados bit a bit' : ''));
+      else packLog('⚠️ ' + (d.error || 'Error'));
+    } catch(e) { packLog('⚠️ El servidor no respondió: ' + e); }
+  };
+  window.packVerInfo = async function(input){
+    const f = input.files[0]; if (!f) return;
+    const fd = new FormData(); fd.append('archivo', f); fd.append('password', ($p('packPwExtraer') || {}).value || '');
+    packLog('📋 Analizando ' + f.name);
+    const caja = $p('packInfoResult');
+    try {
+      const d = await (await fetch('/pack4/info', {method:'POST', body:fd})).json();
+      if (!d.ok) { caja.textContent = '⚠️ ' + d.error; return; }
+      caja.textContent = d.formato === 'v4'
+        ? 'Formato: .nxf4' + (d.cifrado ? ' · 🔒' : '') + '\nArchivos: ' + d.archivos + '\nOriginal: ' + kb(d.size_orig) + '\nPaquete: ' + kb(d.size_comp) +
+          ' (ahorro ' + d.ratio + '%)\nDiccionario: ' + (d.diccionario || 'no') + '\n' + d.lista.slice(0, 12).map(x => '· ' + x[0]).join('\n') + (d.archivos > 12 ? '\n…' : '')
+        : 'Formato: .nxf viejo\n' + (d.raw || '');
+      caja.style.whiteSpace = 'pre-wrap';
+    } catch(e) { caja.textContent = '⚠️ El servidor no respondió'; }
+  };
+  // franja de estado: PACK vive en esta página, no necesita puerto
+  async function estadoPack(){
+    const b = $p('conn_pack'); if (!b || b.innerHTML.indexOf('NEXUS-PACK v4') >= 0) return;
+    let info = {}; try { info = await (await fetch('/pack4/estado')).json(); } catch(e) {}
+    b.innerHTML = '<span class="punto" style="background:' + (info.ok ? '#00ff88' : '#ff4444') + '"></span><b style="color:#ddd">NEXUS-PACK v4</b> · ' +
+      (info.ok ? 'Integrado en esta página · diccionario ' + (info.diccionario || 'no encontrado') + (info.cifrado_disponible ? ' · contraseña disponible' : ' · sin contraseña (falta cryptography)') : 'Las rutas v4 no responden: reinicia la web') +
+      '<span style="color:#777"> · paquetes en ' + (info.carpeta || '~/NEXUS/paquetes') + '</span>';
+  }
+  setInterval(estadoPack, 3000); setTimeout(estadoPack, 800);
+})();
+</script>
+<!-- ═══ fin PACK_V4 ═══ -->
+
 </body>
 </html>

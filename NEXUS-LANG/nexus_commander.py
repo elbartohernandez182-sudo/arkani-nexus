@@ -65,7 +65,7 @@ INTENT_PATTERNS = [
     (r"abre?\s+(https?://\S+)", "open_url_dynamic", None),
     (r"ve\s+a\s+(https?://\S+)", "open_url_dynamic", None),
     # Búsqueda
-    (r"busca?\s+(?:en\s+google\s+)?[\"']?(.+)[\"']?\s*$", "search_google", None),
+    (r"busca?\s+en\s+google\s+[\"']?(.+?)[\"']?\s*$", "search_google", None),      # FASE0: solo si dice "en google"
     (r"googlea?\s+(.+)", "search_google", None),
     (r"busca?\s+en\s+youtube\s+(.+)", "search_youtube", None),
 
@@ -143,6 +143,25 @@ def save_note_to_disk(text: str):
 # ─────────────────────────────────────────────
 # MOTOR DE COMANDOS
 # ─────────────────────────────────────────────
+# FASE0: el commander solo atiende ORDENES EXACTAS. Antes buscaba el patron en cualquier parte de la frase
+# ("¿como termina la pelicula?" apagaba Arkani; "busca en la web…" abria Google en el servidor).
+_CORTESIA_INI = re.compile(r"^[¿¡\s]*(?:(?:oye|hey|ok|okay)[\s,]+)?(?:(?:arkani|zordon|jarvis)[\s,:]+)?"
+                           r"(?:por\s+favor[\s,]+)?", re.IGNORECASE)
+_CORTESIA_FIN = re.compile(r"(?:[\s,]+(?:por\s+favor|porfa|gracias))?[\s.!?¡¿]*$", re.IGNORECASE)
+
+
+_INFORMATIVAS = {"get_time", "get_date", "get_uptime", "show_notes"}      # no cambian nada: admiten una palabra extra
+
+
+def _orden_explicita(texto: str):
+    """El mensaje sin saludo ni 'por favor', o None si es largo o de varias lineas (eso es conversacion)."""
+    t = (texto or "").strip()
+    if not t or len(t) > 160 or "\n" in t:
+        return None
+    t = _CORTESIA_FIN.sub("", _CORTESIA_INI.sub("", t, count=1)).strip()
+    return t or None
+
+
 class Commander:
     """
     Interceptor de comandos del sistema para ARKANI NEXUS.
@@ -162,9 +181,16 @@ class Commander:
         Si executed=False, pasar a Ollama normalmente.
         """
         text = user_input.strip()
+        orden = _orden_explicita(text)          # FASE0
+        if orden is None:
+            return {"executed": False, "action": None, "response": "", "nav_tab": None}
 
         for pattern, action, static_param in self._patterns:
-            m = pattern.search(text)
+            m = pattern.fullmatch(orden)        # FASE0: la orden completa, no un pedazo de la frase
+            if not m and action in _INFORMATIVAS:
+                m2 = pattern.search(orden)      # "que dia es hoy", "dime que hora es": se tolera UNA palabra de mas
+                if m2 and len((orden[:m2.start()] + " " + orden[m2.end():]).split()) <= 1:
+                    m = m2
             if not m:
                 continue
 

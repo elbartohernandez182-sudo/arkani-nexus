@@ -1,0 +1,4 @@
+.llave
+venv/
+__pycache__/
+*.log

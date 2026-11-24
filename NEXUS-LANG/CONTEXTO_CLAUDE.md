@@ -1,16 +1,16 @@
 # CONTEXTO_CLAUDE.md — Estado de ARKANI NEXUS
-Generado automaticamente: 2026-10-07 23:15
+Generado automaticamente: 2026-11-23 23:10
 
 ## Estado del Sistema
 - Modelo principal  : arkani:latest (qwen2.5:7b + Protocolo Wardenclyffe)
 - Motor fractal     : FractalVM ONLINE
 - Hipocampo         : 15 instrucciones
 - Dataset fractal   : 1659 ejemplos
-- Conversaciones    : 13
+- Conversaciones    : 46
 - Aprendizajes      : 0
 - Evoluciones       : 1
 
-## Sesion Nocturna — 2026-10-07
+## Sesion Nocturna — 2026-11-23
 - Ejemplos digeridos   : 0
 - Neuronas agregadas   : 0
 - Entrenamiento        : ⏭️ saltado
@@ -45,5 +45,5 @@ aprender: [archivo]     # mover archivo a memoria permanente
 ```
 
 ## Notas del Daemon
-2026-10-06T23:15:03.019755
-Archivos procesados: 53
+2026-11-22T23:09:45.420763
+Archivos procesados: 54

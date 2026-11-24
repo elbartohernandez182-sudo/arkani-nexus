@@ -119,7 +119,7 @@ def buscar_duckduckgo(query: str, max_resultados: int = 5) -> list:
 
 def buscar_google(query: str, max_resultados: int = 5) -> list:
     """Busca usando Google Custom Search API."""
-    API_KEY = "AIzaSyCWC26GRNqKSCkAXh8IMl_ai8GeqV3uZBE"
+    API_KEY = os.environ.get("GOOGLE_CSE_KEY", "")
     CX      = "520fc5d96d92d4d3c"
     try:
         url = (f"https://www.googleapis.com/customsearch/v1"

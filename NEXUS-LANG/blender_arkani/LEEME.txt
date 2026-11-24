@@ -1,0 +1,37 @@
+BLENDER_ARKANI · Blender 5.2 LTS para Arkani y NEXUS-WORLD
+==========================================================
+Qué es:
+  arnes.py                   corre DENTRO de Blender: escena vacía → script → pruebas → revisa y reimporta el .glb
+  Dockerfile + construir_…   imagen "arkani-sandbox-blender" con TU Blender portable (sin red, sin permisos)
+  probar_sandbox.py          prueba con una lección conocida (banca de parque) + una que debe fallar
+  cosecha_blender.py         lecciones de Blender VERIFICADAS para el motor (Qwen 3.8 escribe, Blender comprueba)
+  blender_mundo.py           NEXUS-WORLD: "hazme una farola" → objetos/<nombre>.glb + su script editable
+  instalar_ciclo_blender.py  agrega 1 h de cosecha de Blender al ciclo nocturno (después de la de código)
+Probado aquí con Blender 5.2.4 LTS real (módulo bpy): arnés, lección buena, lección mala y generación de .glb.
+En Blender 5.x los materiales ya traen nodos: mat.use_nodes está obsoleto (las reglas del maestro ya lo dicen).
+
+PASOS (1 a 4 se pueden hacer MIENTRAS entrena alpha5.4: solo usan CPU y disco)
+  1) cd ~/Descargas && unzip -o blender_arkani.zip && cp -r blender_arkani /opt/arkani/NEXUS/NEXUS-LANG/ && cd /opt/arkani/NEXUS/NEXUS-LANG/blender_arkani
+  2) bash construir_sandbox_blender.sh --revisar
+  3) bash construir_sandbox_blender.sh
+  4) python3 probar_sandbox.py                 → debe decir ✅ SANDBOX DE BLENDER FUNCIONA y ✅ detecta…
+  5) python3 instalar_ciclo_blender.py --revisar && python3 instalar_ciclo_blender.py
+DESPUÉS DE LA GRADUACIÓN (usan la GPU)
+  6) Primer objeto para NEXUS-WORLD:
+     python3 blender_mundo.py "una banca de parque de madera con cuatro patas" --modelo qwen3.8:27b
+     → queda en /home/cesar/NEXUS/NEXUS-WORLD/Blender/objetos/
+  7) Prueba corta de cosecha:  python3 cosecha_blender.py --horas 0.25
+DESHACER
+  python3 instalar_ciclo_blender.py --deshacer      (quita la cosecha del ciclo)
+  docker rmi arkani-sandbox-blender                 (borra la imagen)
+
+NEXUS-WORLD Y LA LLAVE
+  Blender NO necesita llave: corre en tu PC dentro del sandbox. Las llaves se quedan solo en modulos.json
+  (nunca en la carpeta de Blender). La llave "world" es para cuando Dail y Memo tengan su servidor/app y
+  quieran hablar con Arkani:
+     POST http://192.168.100.49:8081/api/modulo/chat
+     Encabezado  X-Arkani-Key: <llave world>
+     JSON        {"modulo": "world", "mensaje": "texto", "usuario": "nombre_del_jugador"}
+  Para dársela en privado (no la pegues en chats ni en GitHub):
+     python3 -c "import json;print(json.load(open('/opt/arkani/NEXUS/NEXUS-LANG/modulos.json'))['world']['api_key'])"
+  Cuando su servidor tenga puerto, se conecta a la barra de Arkani poniendo ese puerto en modulos.json → world.

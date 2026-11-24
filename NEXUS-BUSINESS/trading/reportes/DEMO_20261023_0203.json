@@ -1,0 +1,25 @@
+{
+ "simbolo": "DEMO",
+ "indicadores": {
+  "precio": 25.5443,
+  "cambio_30d_pct": -1.1839,
+  "rsi14": 56.0827,
+  "sma20": 24.8684,
+  "sma50": 24.6922,
+  "macd": 0.2978,
+  "macd_senal": 0.1191,
+  "bollinger_sup": 26.2732,
+  "bollinger_inf": 23.4636,
+  "atr14_pct": 2.7667,
+  "volatilidad_anual_pct": 29.2286
+ },
+ "backtest": {
+  "Return [%]": -38.87,
+  "Buy & Hold Return [%]": -66.45,
+  "Max. Drawdown [%]": -39.77,
+  "# Trades": 7.0,
+  "Win Rate [%]": 14.29,
+  "Sharpe Ratio": -1.56
+ },
+ "grafica": "/opt/arkani/NEXUS/NEXUS-BUSINESS/trading/reportes/DEMO_20261023_0203.html"
+}

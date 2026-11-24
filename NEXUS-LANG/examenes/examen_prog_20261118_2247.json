@@ -1,0 +1,315 @@
+{
+ "fecha": "20261118_2247",
+ "tareas": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "resultados": {
+  "arkani:latest": [
+   {
+    "tarea": 1,
+    "completa": true,
+    "segundos": 5.6,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "```python\ndef hu_a_gris(hu: float, centro: float, ancho: float) -> int:\n    minimo = centro - ancho / 2\n    maximo = centro + ancho / 2\n    \n    if hu <= minimo:\n        return 0\n    elif hu >= maximo:\n        return 255\n    else:\n        nivel_gris = (hu - minimo) / ancho * 255\n        return round(nivel_gris)\n```"
+   },
+   {
+    "tarea": 2,
+    "completa": true,
+    "segundos": 5.6,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "```python\ndef fusionar_intervalos(intervalos):\n    if not intervalos:\n        return []\n\n    # Ordenar los intervalos por el inicio\n    intervalos.sort()\n\n    # Inicializar la lista de intervalos fusionados\n    fusionados = [intervalos[0]]\n\n    for inicio, fin in intervalos[1:]:\n        # Obtener el último intervalo en la lista fusionada\n        ult_inicio, ult_fin = fusionados[-1]\n\n        # Si hay superposición o contigüedad, fusionarlos\n        if inicio <= ult_fin:\n            fusionados[-1] = (ult_inicio, max(ult_fin, fin))\n        else:\n            # De lo contrario, agregar el intervalo actual a la lista\n            fusionados.append((inicio, fin))\n\n    return fusionados\n```"
+   },
+   {
+    "tarea": 3,
+    "completa": true,
+    "segundos": 9.5,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "```python\nfrom datetime import datetime\n\ndef edad_dicom(nacimiento: str, fecha_estudio: str) -> int:\n    \"\"\"\n    Calcula la edad en años cumplidos entre dos fechas en formato DICOM 'YYYYMMDD'.\n    \n    :param nacimiento: Fecha de nacimiento en formato 'YYYYMMDD'.\n    :param fecha_estudio: Fecha del estudio en formato 'YYYYMMDD'.\n    :return: Edad en años cumplidos.\n    :raises ValueError: Si la fecha del estudio es anterior al nacimiento.\n    \"\"\"\n    # Convertir las fechas de cadena a datetime\n    fecha_nacimiento = datetime.strptime(nacimiento, '%Y%m%d')\n    fecha_estudio_dt = datetime.strptime(fecha_estudio, '%Y%m%d')\n    \n    # Verificar que la fecha del estudio no sea anterior al nacimiento\n    if fecha_estudio_dt < fecha_nacimiento:\n        raise ValueError(\"La fecha del estudio no puede ser anterior al nacimiento.\")\n    \n    # Calcular la edad en años cumplidos\n    edad = fecha_estudio_dt.year - fecha_nacimiento.year\n    \n    # Ajustar la edad si el cumpleaños no ha ocurrido aún en la fecha del estudio\n    if (fecha_estudio_dt.month, fecha_estudio_dt.day) < (fecha_nacimiento.month, fecha_nacimiento.day):\n        edad -= 1\n    \n    return edad\n```"
+   },
+   {
+    "tarea": 4,
+    "completa": true,
+    "segundos": 4.4,
+    "total": 3,
+    "ok": 3,
+    "fallos": [],
+    "respuesta": "```python\nfrom collections import OrderedDict\n\nclass CacheLRU:\n    def __init__(self, capacidad: int):\n        self.capacidad = capacidad\n        self.cache = OrderedDict()\n\n    def obtener(self, clave):\n        if clave not in self.cache:\n            return None\n        valor = self.cache.pop(clave)\n        self.cache[clave] = valor\n        return valor\n\n    def poner(self, clave, valor):\n        if clave in self.cache:\n            self.cache.move_to_end(clave)\n        self.cache[clave] = valor\n        if len(self.cache) > self.capacidad:\n            self.cache.popitem(last=False)\n```"
+   },
+   {
+    "tarea": 5,
+    "completa": false,
+    "segundos": 19.6,
+    "total": 6,
+    "ok": 4,
+    "fallos": [
+     "test_asociatividad: AssertionError()",
+     "test_unario: IndexError('pop from empty list')"
+    ],
+    "respuesta": "```python\ndef evaluar(expr):\n    def shunting_yard(tokens):\n        output = []\n        operators = []\n        precedence = {'+': 1, '-': 1, '*': 2, '/': 2}\n        unary = {'-'}\n        \n        i = 0\n        while i < len(tokens):\n            token = tokens[i]\n            \n            if token.isdigit():\n                output.append(int(token))\n            elif token in unary:\n                if i == 0 or tokens[i - 1] not in '+-*/(':\n                    operators.append(token)\n                else:\n                    raise ValueError(\"Invalid unary minus\")\n            elif token in precedence:\n                while (operators and operators[-1] in precedence and\n                       precedence[operators[-1]] >= precedence[token]):\n                    output.append(operators.pop())\n                operators.append(token)\n            elif token == '(':\n                operators.append(token)\n            elif token == ')':\n                while operators and operators[-1] != '(':\n                    output.append(operators.pop())\n                if not operators or operators.pop() != '(':\n                    raise ValueError(\"Mismatched parentheses\")\n            else:\n                raise ValueError(f\"Invalid token: {token}\")\n            \n            i += 1\n        \n        while operators:\n            if operators[-1] == '(':\n                raise ValueError(\"Mismatched parentheses\")\n            output.append(operators.pop())\n        \n        return output\n\n    def apply_operator(op, b, a):\n        if op == '+':\n            return a + b\n        elif op == '-':\n            return a - b\n        elif op == '*':\n            return a * b\n        elif op == '/':\n            return a / b\n        else:\n            raise ValueError(f\"Invalid operator: {op}\")\n\n    def evaluate_rpn(rpn):\n        stack = []\n        \n        for token in rpn:\n            if isinstance(token, int):\n                stack.append(token)\n            else:\n                b = stack.pop()\n                a = stack.pop()\n                result = apply_operator(token, b, a)\n                stack.append(result)\n        \n        if len(stack) != 1:\n            raise ValueError(\"Invalid RPN expression\")\n        \n        return stack[0]\n\n    # Tokenize the expression\n    tokens = []\n    i = 0\n    while i < len(expr):\n        char = expr[i]\n        \n        if char.isdigit():\n            num = int(char)\n            j = i + 1\n            while j < len(expr) and expr[j].isdigit():\n                num = num * 10 + int(expr[j])\n                j += 1\n            tokens.append(str(num))\n            i = j - 1\n        elif char in '+-*/()':\n            tokens.append(char)\n        elif char.isspace():\n            pass\n        else:\n            raise ValueError(f\"Invalid character: {char}\")\n        \n        i += 1\n\n    # Convert to RPN and evaluate\n    rpn = shunting_yard(tokens)\n    return evaluate_rpn(rpn)\n```"
+   },
+   {
+    "tarea": 6,
+    "completa": true,
+    "segundos": 4.5,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "```python\ndef busqueda_binaria(lista, x):\n    izq, der = 0, len(lista)\n    while izq < der:\n        medio = (izq + der) // 2\n        if lista[medio] == x:\n            # Asegurarse de que es la primera aparición\n            if medio == 0 or lista[medio - 1] != x:\n                return medio\n            else:\n                der = medio\n        elif lista[medio] < x:\n            izq = medio + 1\n        else:\n            der = medio\n    return -1\n```"
+   },
+   {
+    "tarea": 7,
+    "completa": true,
+    "segundos": 4.8,
+    "total": 3,
+    "ok": 3,
+    "fallos": [],
+    "respuesta": "```python\nfrom collections import defaultdict\n\ndef agrupar_estudios(estudios):\n    resultado = defaultdict(list)\n    \n    for estudio in estudios:\n        paciente = estudio['paciente']\n        fecha = estudio['fecha']\n        modalidad = estudio['modalidad']\n        \n        # Añadir la tupla (fecha, modalidad) a la lista del paciente\n        if (fecha, modalidad) not in resultado[paciente]:\n            resultado[paciente].append((fecha, modalidad))\n    \n    # Ordenar las listas de cada paciente por fecha ascendente\n    for paciente in resultado:\n        resultado[paciente].sort(key=lambda x: x[0])\n    \n    return dict(resultado)\n```"
+   },
+   {
+    "tarea": 8,
+    "completa": true,
+    "segundos": 6.3,
+    "total": 4,
+    "ok": 4,
+    "fallos": [],
+    "respuesta": "```python\ndef rle_comprimir(texto):\n    if not texto:\n        return \"\"\n    \n    resultado = []\n    contador = 1\n    anterior = texto[0]\n    \n    for char in texto[1:]:\n        if char == anterior:\n            contador += 1\n        else:\n            resultado.append(f\"{contador}{anterior}\")\n            contador = 1\n            anterior = char\n    \n    resultado.append(f\"{contador}{anterior}\")\n    \n    return \"\".join(resultado)\n\ndef rle_descomprimir(codigo):\n    if not codigo:\n        return \"\"\n    \n    resultado = []\n    i = 0\n    \n    while i < len(codigo):\n        numero = \"\"\n        while i < len(codigo) and codigo[i].isdigit():\n            numero += codigo[i]\n            i += 1\n        caracter = codigo[i]\n        resultado.append(int(numero) * caracter)\n        i += 1\n    \n    return \"\".join(resultado)\n```"
+   },
+   {
+    "tarea": 9,
+    "completa": true,
+    "segundos": 5.4,
+    "total": 4,
+    "ok": 4,
+    "fallos": [],
+    "respuesta": "```python\ndef orden_dependencias(grafo):\n    def topologica(nodo, visitados, pila_llamada):\n        if nodo in visitados:\n            return\n        if nodo in pila_llamada:\n            raise ValueError(\"Hay un ciclo en el grafo\")\n        pila_llamada.add(nodo)\n        for vecino in grafo.get(nodo, []):\n            topologica(vecino, visitados, pila_llamada)\n        pila_llamada.remove(nodo)\n        visitados.add(nodo)\n        orden.append(nodo)\n\n    visitados = set()\n    orden = []\n    for nodo in grafo:\n        if nodo not in visitados:\n            topologica(nodo, visitados, set())\n    return orden\n```"
+   },
+   {
+    "tarea": 10,
+    "completa": false,
+    "segundos": 5.9,
+    "total": 3,
+    "ok": 2,
+    "fallos": [
+     "test_vecino_no_clave: KeyError('Y')"
+    ],
+    "respuesta": "```python\nimport heapq\n\ndef dijkstra(grafo, origen):\n    distancias = {nodo: float('inf') for nodo in grafo}\n    distancias[origen] = 0\n    cola = [(0, origen)]\n    \n    while cola:\n        distancia_actual, nodo_actual = heapq.heappop(cola)\n        \n        if distancia_actual > distancias[nodo_actual]:\n            continue\n        \n        for vecino, peso in grafo.get(nodo_actual, []):\n            distancia_alternativa = distancia_actual + peso\n            \n            if distancia_alternativa < distancias[vecino]:\n                distancias[vecino] = distancia_alternativa\n                heapq.heappush(cola, (distancia_alternativa, vecino))\n    \n    return {nodo: distancia for nodo, distancia in distancias.items() if distancia < float('inf')}\n```"
+   }
+  ],
+  "qwen2.5-coder:14b": [
+   {
+    "tarea": 1,
+    "completa": true,
+    "segundos": 5.7,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "```python\ndef hu_a_gris(hu, centro, ancho):\n    minimo = centro - ancho / 2\n    maximo = centro + ancho / 2\n    \n    if hu <= minimo:\n        return 0\n    elif hu >= maximo:\n        return 255\n    else:\n        return round((hu - minimo) / ancho * 255)\n```"
+   },
+   {
+    "tarea": 2,
+    "completa": true,
+    "segundos": 5.8,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "```python\ndef fusionar_intervalos(intervalos):\n    if not intervalos:\n        return []\n\n    # Ordenar los intervalos por el inicio\n    intervalos.sort(key=lambda x: x[0])\n\n    # Inicializar la lista de intervalos fusionados\n    fusionados = [intervalos[0]]\n\n    for inicio, fin in intervalos[1:]:\n        # Obtener el último intervalo fusionado\n        ult_inic, ult_fin = fusionados[-1]\n\n        # Si hay superposición o toque, fusionar\n        if inicio <= ult_fin:\n            fusionados[-1] = (ult_inic, max(ult_fin, fin))\n        else:\n            # Si no hay superposición, agregar el intervalo actual\n            fusionados.append((inicio, fin))\n\n    return fusionados\n```"
+   },
+   {
+    "tarea": 3,
+    "completa": true,
+    "segundos": 6.0,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "```python\nfrom datetime import datetime\n\ndef edad_dicom(nacimiento, fecha_estudio):\n    # Convertir las fechas de cadena a objetos datetime\n    fecha_nacimiento = datetime.strptime(nacimiento, '%Y%m%d')\n    fecha_estudio = datetime.strptime(fecha_estudio, '%Y%m%d')\n    \n    # Verificar que la fecha del estudio no sea anterior al nacimiento\n    if fecha_estudio < fecha_nacimiento:\n        raise ValueError(\"La fecha del estudio es anterior al nacimiento.\")\n    \n    # Calcular la edad en años cumplidos\n    edad = fecha_estudio.year - fecha_nacimiento.year\n    \n    # Verificar si ya cumplió años en el año de estudio\n    if (fecha_estudio.month, fecha_estudio.day) < (fecha_nacimiento.month, fecha_nacimiento.day):\n        edad -= 1\n    \n    return edad\n```"
+   },
+   {
+    "tarea": 4,
+    "completa": true,
+    "segundos": 5.0,
+    "total": 3,
+    "ok": 3,
+    "fallos": [],
+    "respuesta": "```python\nclass CacheLRU:\n    def __init__(self, capacidad):\n        self.capacidad = capacidad\n        self.cache = {}\n        self.uso = []\n\n    def obtener(self, clave):\n        if clave in self.cache:\n            self.uso.remove(clave)\n            self.uso.append(clave)\n            return self.cache[clave]\n        return None\n\n    def poner(self, clave, valor):\n        if clave in self.cache:\n            self.uso.remove(clave)\n        elif len(self.cache) >= self.capacidad:\n            eliminada = self.uso.pop(0)\n            del self.cache[eliminada]\n        self.cache[clave] = valor\n        self.uso.append(clave)\n```"
+   },
+   {
+    "tarea": 5,
+    "completa": false,
+    "segundos": 15.2,
+    "total": 6,
+    "ok": 5,
+    "fallos": [
+     "test_unario: IndexError('pop from empty list')"
+    ],
+    "respuesta": "```python\ndef evaluar(expr):\n    def aplicar_operador(operador, operandos):\n        b = operandos.pop()\n        a = operandos.pop()\n        if operador == '+':\n            operandos.append(a + b)\n        elif operador == '-':\n            operandos.append(a - b)\n        elif operador == '*':\n            operandos.append(a * b)\n        elif operador == '/':\n            operandos.append(a / b)\n\n    def precedencia(op):\n        if op in ('+', '-'):\n            return 1\n        if op in ('*', '/'):\n            return 2\n        return 0\n\n    operandos = []\n    operadores = []\n    i = 0\n    while i < len(expr):\n        if expr[i].isspace():\n            i += 1\n            continue\n        if expr[i].isdigit():\n            num = 0\n            while i < len(expr) and expr[i].isdigit():\n                num = num * 10 + int(expr[i])\n                i += 1\n            operandos.append(num)\n            continue\n        if expr[i] == '(':\n            operadores.append(expr[i])\n            i += 1\n            continue\n        if expr[i] == ')':\n            while operadores and operadores[-1] != '(':\n                aplicar_operador(operadores.pop(), operandos)\n            operadores.pop()  # Eliminar el '('\n            i += 1\n            continue\n        if expr[i] in '+-*/':\n            while (operadores and operadores[-1] != '(' and\n                   precedencia(operadores[-1]) >= precedencia(expr[i])):\n                aplicar_operador(operadores.pop(), operandos)\n            operadores.append(expr[i])\n            i += 1\n            continue\n        if expr[i] == '-':\n            # Menos unario\n            if i == 0 or expr[i - 1] in '(+-*/':\n                operandos.append(0)\n            operadores.append(expr[i])\n            i += 1\n            continue\n        raise ValueError(f\"Carácter no reconocido: {expr[i]}\")\n    \n    while operadores:\n        aplicar_operador(operadores.pop(), operandos)\n    \n    return operandos[0]\n```"
+   },
+   {
+    "tarea": 6,
+    "completa": false,
+    "segundos": 3.1,
+    "total": 5,
+    "ok": 4,
+    "fallos": [
+     "test_primera_aparicion: AssertionError()"
+    ],
+    "respuesta": "```python\ndef busqueda_binaria(lista, x):\n    izq, der = 0, len(lista)\n    while izq < der:\n        medio = (izq + der) // 2\n        if lista[medio] == x:\n            return medio\n        elif lista[medio] < x:\n            izq = medio + 1\n        else:\n            der = medio\n    return -1\n```"
+   },
+   {
+    "tarea": 7,
+    "completa": true,
+    "segundos": 11.0,
+    "total": 3,
+    "ok": 3,
+    "fallos": [],
+    "respuesta": "```python\ndef agrupar_estudios(estudios):\n    from collections import defaultdict\n    from datetime import datetime\n\n    # Crear un diccionario para agrupar los estudios por paciente\n    grouped = defaultdict(list)\n\n    # Iterar sobre cada estudio en la lista de entrada\n    for estudio in estudios:\n        paciente = estudio['paciente']\n        fecha = estudio['fecha']\n        modalidad = estudio['modalidad']\n\n        # Convertir la fecha a un objeto datetime para facilitar la comparación\n        fecha_datetime = datetime.strptime(fecha, '%Y-%m-%d')\n\n        # Agregar la tupla (fecha, modalidad) al paciente correspondiente\n        grouped[paciente].append((fecha_datetime, modalidad))\n\n    # Crear un diccionario para almacenar el resultado final\n    result = {}\n\n    # Procesar cada paciente en el diccionario agrupado\n    for paciente, lista_estudios in grouped.items():\n        # Ordenar la lista de estudios por fecha ascendente\n        lista_estudios.sort()\n\n        # Eliminar duplicados exactos\n        lista_sin_duplicados = []\n        for estudio in lista_estudios:\n            if estudio not in lista_sin_duplicados:\n                lista_sin_duplicados.append(estudio)\n\n        # Convertir las fechas de nuevo a formato 'YYYY-MM-DD'\n        lista_con_formato = [(fecha.strftime('%Y-%m-%d'), modalidad) for fecha, modalidad in lista_sin_duplicados]\n\n        # Almacenar el resultado para el paciente actual\n        result[paciente] = lista_con_formato\n\n    return result\n```"
+   },
+   {
+    "tarea": 8,
+    "completa": true,
+    "segundos": 6.2,
+    "total": 4,
+    "ok": 4,
+    "fallos": [],
+    "respuesta": "```python\ndef rle_comprimir(texto):\n    if not texto:\n        return \"\"\n    \n    resultado = []\n    anterior = texto[0]\n    contador = 1\n    \n    for char in texto[1:]:\n        if char == anterior:\n            contador += 1\n        else:\n            resultado.append(f\"{contador}{anterior}\")\n            anterior = char\n            contador = 1\n    \n    resultado.append(f\"{contador}{anterior}\")\n    return ''.join(resultado)\n\ndef rle_descomprimir(codigo):\n    if not codigo:\n        return \"\"\n    \n    resultado = []\n    i = 0\n    \n    while i < len(codigo):\n        numero = \"\"\n        while i < len(codigo) and codigo[i].isdigit():\n            numero += codigo[i]\n            i += 1\n        caracter = codigo[i]\n        resultado.append(caracter * int(numero))\n        i += 1\n    \n    return ''.join(resultado)\n```"
+   },
+   {
+    "tarea": 9,
+    "completa": false,
+    "segundos": 4.8,
+    "total": 4,
+    "ok": 3,
+    "fallos": [
+     "test_orden: AssertionError()"
+    ],
+    "respuesta": "```python\ndef orden_dependencias(grafo):\n    def topological_sort():\n        def dfs(node):\n            if node in visiting:\n                raise ValueError(\"Ciclo detectado\")\n            if node in visited:\n                return\n            visiting.add(node)\n            for neighbor in grafo.get(node, []):\n                dfs(neighbor)\n            visiting.remove(node)\n            visited.add(node)\n            stack.append(node)\n\n        visited = set()\n        visiting = set()\n        stack = []\n\n        for node in grafo:\n            if node not in visited:\n                dfs(node)\n\n        for node in grafo:\n            if node not in visited:\n                dfs(node)\n\n        return stack[::-1]\n\n    return topological_sort()\n```"
+   },
+   {
+    "tarea": 10,
+    "completa": false,
+    "segundos": 5.8,
+    "total": 3,
+    "ok": 2,
+    "fallos": [
+     "test_vecino_no_clave: KeyError('Y')"
+    ],
+    "respuesta": "```python\nimport heapq\n\ndef dijkstra(grafo, origen):\n    distancias = {nodo: float('inf') for nodo in grafo}\n    distancias[origen] = 0\n    cola = [(0, origen)]\n    \n    while cola:\n        distancia_actual, nodo_actual = heapq.heappop(cola)\n        \n        if distancia_actual > distancias[nodo_actual]:\n            continue\n        \n        for vecino, peso in grafo.get(nodo_actual, []):\n            distancia_alternativa = distancia_actual + peso\n            \n            if distancia_alternativa < distancias[vecino]:\n                distancias[vecino] = distancia_alternativa\n                heapq.heappush(cola, (distancia_alternativa, vecino))\n    \n    return {nodo: distancia for nodo, distancia in distancias.items() if distancia < float('inf')}\n```"
+   }
+  ],
+  "coder-arkani": [
+   {
+    "tarea": 1,
+    "completa": false,
+    "segundos": 6.1,
+    "total": 5,
+    "ok": 4,
+    "fallos": [
+     "test_intermedios: AssertionError()"
+    ],
+    "respuesta": "```python\ndef hu_a_gris(hu, centro, ancho):\n    minimo = centro - ancho / 2\n    maximo = centro + ancho / 2\n    \n    if hu <= minimo:\n        return 0\n    elif hu >= maximo:\n        return 255\n    else:\n        nivel_gris = (hu - minimo) / ancho * 255\n        return round(nivel_gris + 0.5)\n```"
+   },
+   {
+    "tarea": 2,
+    "completa": true,
+    "segundos": 6.1,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "```python\ndef fusionar_intervalos(intervalos):\n    if not intervalos:\n        return []\n\n    # Ordenar los intervalos por el inicio\n    intervalos.sort(key=lambda x: x[0])\n\n    # Inicializar la lista de intervalos fusionados con el primer intervalo\n    fusionados = [intervalos[0]]\n\n    for inicio, fin in intervalos[1:]:\n        # Obtener el último intervalo en la lista fusionada\n        ult_inicio, ult_fin = fusionados[-1]\n\n        if inicio <= ult_fin:  # Si hay superposición o tocan\n            # Fusionar los intervalos\n            fusionados[-1] = (ult_inicio, max(ult_fin, fin))\n        else:\n            # No hay superposición, agregar el intervalo actual a la lista\n            fusionados.append((inicio, fin))\n\n    return fusionados\n```"
+   },
+   {
+    "tarea": 3,
+    "completa": true,
+    "segundos": 6.4,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "```python\nfrom datetime import datetime\n\ndef edad_dicom(nacimiento, fecha_estudio):\n    # Convertir las fechas de cadena a objetos datetime\n    fecha_nacimiento = datetime.strptime(nacimiento, '%Y%m%d')\n    fecha_estudio = datetime.strptime(fecha_estudio, '%Y%m%d')\n    \n    # Verificar si la fecha del estudio es anterior al nacimiento\n    if fecha_estudio < fecha_nacimiento:\n        raise ValueError(\"La fecha del estudio es anterior al nacimiento.\")\n    \n    # Calcular la edad en años cumplidos\n    edad = fecha_estudio.year - fecha_nacimiento.year\n    \n    # Ajustar la edad si el día y mes de la fecha de estudio son anteriores al día y mes de nacimiento\n    if (fecha_estudio.month, fecha_estudio.day) < (fecha_nacimiento.month, fecha_nacimiento.day):\n        edad -= 1\n    \n    return edad\n```"
+   },
+   {
+    "tarea": 4,
+    "completa": true,
+    "segundos": 5.5,
+    "total": 3,
+    "ok": 3,
+    "fallos": [],
+    "respuesta": "```python\nclass CacheLRU:\n    def __init__(self, capacidad):\n        self.capacidad = capacidad\n        self.cache = {}\n        self.uso_reciente = []\n\n    def obtener(self, clave):\n        if clave in self.cache:\n            self.uso_reciente.remove(clave)\n            self.uso_reciente.append(clave)\n            return self.cache[clave]\n        return None\n\n    def poner(self, clave, valor):\n        if clave in self.cache:\n            self.uso_reciente.remove(clave)\n        elif len(self.cache) >= self.capacidad:\n            clave_menos_usada = self.uso_reciente.pop(0)\n            del self.cache[clave_menos_usada]\n        self.cache[clave] = valor\n        self.uso_reciente.append(clave)\n```"
+   },
+   {
+    "tarea": 5,
+    "completa": false,
+    "segundos": 12.9,
+    "total": 6,
+    "ok": 5,
+    "fallos": [
+     "test_unario: IndexError('pop from empty list')"
+    ],
+    "respuesta": "```python\ndef evaluar(expr):\n    def aplicar_operador(operador, operandos):\n        b = operandos.pop()\n        a = operandos.pop()\n        if operador == '+':\n            operandos.append(a + b)\n        elif operador == '-':\n            operandos.append(a - b)\n        elif operador == '*':\n            operandos.append(a * b)\n        elif operador == '/':\n            operandos.append(a / b)\n\n    def precedencia(op):\n        if op in ('+', '-'):\n            return 1\n        if op in ('*', '/'):\n            return 2\n        return 0\n\n    def shunting_yard(expr):\n        operandos = []\n        operadores = []\n        i = 0\n        while i < len(expr):\n            if expr[i].isdigit():\n                num = 0\n                while i < len(expr) and (expr[i].isdigit() or expr[i] == '.'):\n                    num = num * 10 + float(expr[i])\n                    i += 1\n                operandos.append(num)\n                continue\n            elif expr[i] in \"+-*/\":\n                while (operadores and operadores[-1] != '(' and\n                       precedencia(operadores[-1]) >= precedencia(expr[i])):\n                    aplicar_operador(operadores.pop(), operandos)\n                operadores.append(expr[i])\n            elif expr[i] == '(':\n                operadores.append(expr[i])\n            elif expr[i] == ')':\n                while operadores[-1] != '(':\n                    aplicar_operador(operadores.pop(), operandos)\n                operadores.pop()  # Eliminar el '('\n            i += 1\n        while operadores:\n            aplicar_operador(operadores.pop(), operandos)\n        return operandos[0]\n\n    # Eliminar espacios\n    expr = ''.join(expr.split())\n    return shunting_yard(expr)\n```"
+   },
+   {
+    "tarea": 6,
+    "completa": true,
+    "segundos": 4.4,
+    "total": 5,
+    "ok": 5,
+    "fallos": [],
+    "respuesta": "```python\ndef busqueda_binaria(lista, x):\n    izq, der = 0, len(lista)\n    while izq < der:\n        medio = (izq + der) // 2\n        if lista[medio] == x:\n            # Asegurarse de que es la primera aparición\n            if medio == 0 or lista[medio - 1] != x:\n                return medio\n            else:\n                der = medio\n        elif lista[medio] < x:\n            izq = medio + 1\n        else:\n            der = medio\n    return -1\n```"
+   },
+   {
+    "tarea": 7,
+    "completa": true,
+    "segundos": 11.4,
+    "total": 3,
+    "ok": 3,
+    "fallos": [],
+    "respuesta": "```python\ndef agrupar_estudios(estudios):\n    from collections import defaultdict\n    from datetime import datetime\n\n    # Crear un diccionario para agrupar los estudios por paciente\n    grouped_studies = defaultdict(list)\n\n    # Iterar sobre cada estudio en la lista de entrada\n    for estudio in estudios:\n        paciente = estudio['paciente']\n        fecha = estudio['fecha']\n        modalidad = estudio['modalidad']\n\n        # Convertir la fecha a un objeto datetime para facilitar el ordenamiento\n        fecha_datetime = datetime.strptime(fecha, '%Y-%m-%d')\n\n        # Agregar la tupla (fecha, modalidad) al paciente correspondiente\n        grouped_studies[paciente].append((fecha_datetime, modalidad))\n\n    # Crear un diccionario final para almacenar los resultados ordenados y sin duplicados\n    result = {}\n\n    for paciente, estudios in grouped_studies.items():\n        # Ordenar los estudios por fecha ascendente\n        estudios_ordenados = sorted(estudios)\n\n        # Eliminar duplicados exactos\n        estudios_sin_duplicados = []\n        for estudio in estudios_ordenados:\n            if estudio not in estudios_sin_duplicados:\n                estudios_sin_duplicados.append(estudio)\n\n        # Convertir las fechas de nuevo a formato 'YYYY-MM-DD'\n        estudios_formateados = [(fecha.strftime('%Y-%m-%d'), modalidad) for fecha, modalidad in estudios_sin_duplicados]\n\n        # Almacenar los resultados en el diccionario final\n        result[paciente] = estudios_formateados\n\n    return result\n```"
+   },
+   {
+    "tarea": 8,
+    "completa": true,
+    "segundos": 6.3,
+    "total": 4,
+    "ok": 4,
+    "fallos": [],
+    "respuesta": "```python\ndef rle_comprimir(texto):\n    if not texto:\n        return \"\"\n    \n    resultado = []\n    anterior = texto[0]\n    contador = 1\n    \n    for char in texto[1:]:\n        if char == anterior:\n            contador += 1\n        else:\n            resultado.append(f\"{contador}{anterior}\")\n            anterior = char\n            contador = 1\n    \n    resultado.append(f\"{contador}{anterior}\")\n    \n    return ''.join(resultado)\n\ndef rle_descomprimir(codigo):\n    if not codigo:\n        return \"\"\n    \n    resultado = []\n    i = 0\n    \n    while i < len(codigo):\n        numero = \"\"\n        while i < len(codigo) and codigo[i].isdigit():\n            numero += codigo[i]\n            i += 1\n        caracter = codigo[i]\n        resultado.append(int(numero) * caracter)\n        i += 1\n    \n    return ''.join(resultado)\n```"
+   },
+   {
+    "tarea": 9,
+    "completa": false,
+    "segundos": 6.0,
+    "total": 4,
+    "ok": 2,
+    "fallos": [
+     "test_orden: AssertionError()",
+     "test_vacio: TypeError('unbound method set.union() needs an argument')"
+    ],
+    "respuesta": "```python\ndef orden_dependencias(grafo):\n    def topological_sort(node, visited, stack, recursion_stack):\n        if node in recursion_stack:\n            raise ValueError(\"Ciclo detectado\")\n        if node in visited:\n            return\n        \n        visited.add(node)\n        recursion_stack.add(node)\n        \n        for neighbor in grafo.get(node, []):\n            topological_sort(neighbor, visited, stack, recursion_stack)\n        \n        recursion_stack.remove(node)\n        stack.append(node)\n\n    visited = set()\n    stack = []\n    \n    for node in grafo:\n        if node not in visited:\n            topological_sort(node, visited, stack, set())\n    \n    # Add nodes that are only dependencies\n    all_nodes = set(grafo.keys()).union(set.union(*map(set, grafo.values())))\n    return list(all_nodes - set(stack)) + stack[::-1]\n```"
+   },
+   {
+    "tarea": 10,
+    "completa": false,
+    "segundos": 6.1,
+    "total": 3,
+    "ok": 2,
+    "fallos": [
+     "test_vecino_no_clave: KeyError('Y')"
+    ],
+    "respuesta": "```python\nimport heapq\n\ndef dijkstra(grafo, origen):\n    distancias = {nodo: float('inf') for nodo in grafo}\n    distancias[origen] = 0\n    cola_prioridad = [(0, origen)]\n    \n    while cola_prioridad:\n        distancia_actual, nodo_actual = heapq.heappop(cola_prioridad)\n        \n        if distancia_actual > distancias[nodo_actual]:\n            continue\n        \n        for vecino, peso in grafo.get(nodo_actual, []):\n            distancia_alternativa = distancia_actual + peso\n            \n            if distancia_alternativa < distancias[vecino]:\n                distancias[vecino] = distancia_alternativa\n                heapq.heappush(cola_prioridad, (distancia_alternativa, vecino))\n    \n    return {nodo: distancia for nodo, distancia in distancias.items() if distancia < float('inf')}\n```"
+   }
+  ]
+ }
+}

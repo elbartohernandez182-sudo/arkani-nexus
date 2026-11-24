@@ -116,7 +116,7 @@ EXTENSIONES         = {".txt", ".md", ".py", ".pdf", ".json", ".nl"}
 # Modo INDICE (codigo de proyectos): sin traduccion a fractal, solo ubicacion + embedding.
 EXTENSIONES_INDICE  = EXTENSIONES | {".cs", ".js", ".ts", ".html", ".css", ".sh", ".java",
                                      ".cpp", ".c", ".h", ".sql", ".yaml", ".yml", ".ini", ".cfg"}
-IGNORAR_DIRS        = {"venv", ".git", "__pycache__", "node_modules", "memoria_fractal",
+IGNORAR_DIRS        = {"Blender", "venv", ".git", "__pycache__", "node_modules", "memoria_fractal",
                        "Library", "Temp", "Obj", "Logs", "Build", "almacen_fractal", "office_generados",
                        "propuestas", "respaldo_v5", "respaldo_fase1", "legado",
                        "visor_temp", "dicom_raw", "dicom_nxf", "arkani_logs"}

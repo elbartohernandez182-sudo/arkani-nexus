@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Arkani Nexus
+Comment=Asistente ARKANI · Protocolo Wardenclyffe
+Exec=xdg-open http://localhost:8081
+Icon=applications-science
+Terminal=false
+Categories=Utility;

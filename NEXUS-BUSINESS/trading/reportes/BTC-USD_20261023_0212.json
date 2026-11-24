@@ -1,0 +1,25 @@
+{
+ "simbolo": "BTC-USD",
+ "indicadores": {
+  "precio": 81594.2812,
+  "cambio_30d_pct": -3.3048,
+  "rsi14": 47.1338,
+  "sma20": 82854.4809,
+  "sma50": 81788.7448,
+  "macd": -27.8585,
+  "macd_senal": 187.9292,
+  "bollinger_sup": 85882.3618,
+  "bollinger_inf": 79826.5999,
+  "atr14_pct": 2.5435,
+  "volatilidad_anual_pct": 36.945
+ },
+ "backtest": {
+  "Return [%]": 0.0,
+  "Buy & Hold Return [%]": -19.35,
+  "Max. Drawdown [%]": -0.0,
+  "# Trades": 0.0,
+  "Win Rate [%]": null,
+  "Sharpe Ratio": null
+ },
+ "grafica": "/opt/arkani/NEXUS/NEXUS-BUSINESS/trading/reportes/BTC-USD_20261023_0212.html"
+}

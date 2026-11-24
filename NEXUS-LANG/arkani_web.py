@@ -5,7 +5,25 @@ from flask_socketio import SocketIO, emit
 app = Flask(__name__)
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
-app.config['SECRET_KEY'] = 'arkani1979nexus'
+def _clave_flask():      # FASE0: la clave ya no vive en el codigo (ni en git): NEXUS-LANG/flask.clave
+    ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "flask.clave")
+    try:
+        clave = open(ruta, encoding="utf-8").read().strip()
+        if len(clave) >= 32:
+            return clave
+    except OSError:
+        pass
+    import secrets
+    clave = secrets.token_hex(32)
+    try:
+        with open(os.open(ruta, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+            f.write(clave)
+    except OSError as e:
+        print(f"warning: no pude guardar flask.clave ({e}); uso una clave temporal")
+    return clave
+
+
+app.config['SECRET_KEY'] = _clave_flask()
 socketio = SocketIO(app, cors_allowed_origins="*")
 BASE_DIR = os.path.expanduser("~/NEXUS/NEXUS-LANG")
 AUTOGEN_DIR = os.path.join(BASE_DIR, "autogen")
@@ -341,13 +359,26 @@ def upload_avatar():
 def static_files(filename):
     return send_from_directory(os.path.join(BASE_DIR, 'static'), filename)
 
+def _sesion_chat(sid):      # FASE0: cada usuario (o cada pestaña) lleva su propio historial corto
+    try:
+        from flask import session as _s
+        for k in ("usuario", "user", "cuenta", "nombre", "username"):
+            v = _s.get(k)
+            if isinstance(v, str) and v.strip():
+                return "web:" + v.strip()[:60]
+    except Exception:
+        pass
+    return "web:" + str(sid)
+
+
 @socketio.on('connect')
 def on_connect():
-    emit('status', {'msg': 'Arkani Nexus v4.0 Conectado'})
+    emit('status', {'msg': 'Arkani Nexus v7 Conectado'})
 
 @socketio.on('mensaje')
 def on_mensaje(data):
     sid = request.sid
+    sesion_chat = _sesion_chat(sid)      # FASE0
     texto = data.get('texto', '').strip()
     if not texto:
         return
@@ -369,11 +400,12 @@ def on_mensaje(data):
 
             try:
                 from arkani_bridge import procesar as bridge_procesar
-                respuesta = bridge_procesar(texto, engine=arkani)
+                respuesta = bridge_procesar(texto, engine=arkani, sesion=sesion_chat)      # FASE0
             except Exception as e:
                 print(f"[ARKANI] bridge_procesar fallo: {e}")
                 try:
-                    respuesta = arkani.chat(texto) if arkani else "Motor no disponible"
+                    from arkani_salida import salida_segura as _segura      # FASE0
+                    respuesta = _segura(arkani.chat(texto)) if arkani else "Motor no disponible"
                 except Exception as e2:
                     print(f"[ARKANI] arkani.chat tambien fallo: {e2}")
                     respuesta = f"⚠️ Error interno al generar respuesta: {e2}"
@@ -869,6 +901,15 @@ def pack_info():
 # ═══════════════════════════════════════════════════════════
 # NEXUS-RAD — Radiología
 # ═══════════════════════════════════════════════════════════
+
+# ═══ PACK_V4: NEXUS-PACK v4 (.nxf4 + diccionario Arkani) para el panel ═══
+try:
+    from pack_v4_web import registrar_rutas as _pack4_rutas
+    _pack4_rutas(app)
+    print("📦 NEXUS-PACK v4: rutas /pack4/* activas")
+except Exception as _e:
+    print(f"⚠️ NEXUS-PACK v4 no disponible: {_e}")
+# ═══ fin PACK_V4 ═══
 
 @app.route('/rad/subir', methods=['POST'])
 def rad_subir():
@@ -1420,7 +1461,9 @@ def api_modulo_chat():
         return jsonify({"error": "mensaje vacio"}), 400
     try:
         from arkani_cerebro import responder
-        texto = responder(f"[Mensaje desde el modulo {m.get('nombre', clave)}] {mensaje}", engine=None)
+        usuario = str(datos.get("usuario", "")).strip()[:60]      # FASE0: con "usuario" el modulo tiene historial
+        texto = responder(f"[Mensaje desde el modulo {m.get('nombre', clave)}] {mensaje}", engine=None,
+                          sesion=(f"modulo:{clave}:{usuario}" if usuario else None))
         return jsonify({"respuesta": texto, "modulo": clave})
     except Exception as e:
         return jsonify({"error": f"Arkani no pudo responder: {e}"}), 500
@@ -1448,6 +1491,112 @@ try:
     _cuentas(app, socketio, on_mensaje=on_mensaje, on_cambio=on_cambio_iniciar)
 except Exception as _e:
     print(f"⚠️ Cuentas no disponibles: {_e}")
+
+# ── ARKANI-V7 · HUD (motor, GPU, VRAM, RAM, entrenamiento, servicios, Vigía) ──
+@app.route('/hud')
+def hud_v7():
+    import glob as _g, socket as _s
+    d = {}
+    try:
+        d['motor'] = json.load(open('/opt/arkani/NEXUS/modelos/campeon.json'))['campeon']
+    except Exception:
+        d['motor'] = 'arkani'
+    try:
+        d['gpu_pct'] = max(int(open(f).read()) for f in _g.glob('/sys/class/drm/card*/device/gpu_busy_percent'))
+    except Exception:
+        d['gpu_pct'] = None
+    try:
+        tot = sorted((int(open(f).read()), f) for f in _g.glob('/sys/class/drm/card*/device/mem_info_vram_total'))[-1]
+        d['vram_total'] = tot[0] / 2**30
+        d['vram_usada'] = int(open(tot[1].replace('_total', '_used')).read()) / 2**30
+    except Exception:
+        d['vram_total'] = d['vram_usada'] = 0
+    try:
+        mem = {l.split(':')[0]: int(l.split()[1]) for l in open('/proc/meminfo')}
+        d['ram_total'] = mem['MemTotal'] / 2**20
+        d['ram_usada'] = (mem['MemTotal'] - mem['MemAvailable']) / 2**20
+    except Exception:
+        d['ram_total'] = d['ram_usada'] = 0
+    d['entrenando'] = ''
+    for f in _g.glob('/proc/[0-9]*/cmdline'):
+        try:
+            c = open(f, 'rb').read().split(b'\0')
+        except Exception:
+            continue
+        txt = b' '.join(c).decode(errors='ignore')
+        if 'entrenar_alpha1.py' in txt or 'entrenar_arkani_mini.py' in txt:
+            nombre = 'arkani-mini'
+            if b'--nombre' in c:
+                nombre = c[c.index(b'--nombre') + 1].decode(errors='ignore')
+            d['entrenando'] = nombre.replace('arkani-', '')
+            break
+    def abierto(p):
+        try:
+            with _s.create_connection(('127.0.0.1', p), timeout=0.2):
+                return True
+        except Exception:
+            return False
+    d['servicios'] = {n: abierto(p) for n, p in (('OmniRoute', 20128), ('Escritorio', 8100), ('VISUAL', 8102),
+                                                  ('M2M', 8110), ('ARTE', 8096), ('RAD', 8090))}
+    try:
+        d['vigia'] = sum(1 for l in open(os.path.expanduser('~/VIGIA_REPORTE.md'), encoding='utf-8') if l.startswith('| ['))
+    except Exception:
+        d['vigia'] = 0
+    return jsonify(d)
+
+
+@app.route('/hud/vigia')
+def hud_vigia_v7():
+    try:
+        return open(os.path.expanduser('~/VIGIA_REPORTE.md'), encoding='utf-8').read(), 200, {'Content-Type': 'text/plain; charset=utf-8'}
+    except Exception:
+        return 'Todavía no hay reporte del Vigía (se genera los lunes 9:31).', 200, {'Content-Type': 'text/plain; charset=utf-8'}
+
+# ── ARKANI-V7 · AGENDA (citas, compromisos, recordatorios) ──
+def _agenda_v7():
+    if BASE_DIR not in sys.path:
+        sys.path.insert(0, BASE_DIR)
+    import arkani_agenda
+    return arkani_agenda
+
+
+@app.route('/agenda')
+def agenda_v7():
+    return render_template('agenda_v7.html')
+
+
+@app.route('/agenda/api', methods=['GET', 'POST'])
+def agenda_api_v7():
+    A = _agenda_v7()
+    if request.method == 'POST':
+        d = request.json or {}
+        try:
+            texto = A.agendar(str(d.get('titulo', '')).strip(), d.get('fecha') or 'hoy', d.get('hora') or '',
+                              int(d.get('duracion_min') or 60), d.get('lugar') or '', d.get('notas') or '',
+                              int(d['recordar_min']) if d.get('recordar_min') is not None else 30)
+        except Exception as e:
+            return jsonify({'error': f'No pude agendar: {e}'}), 400
+        return jsonify({'texto': texto}), (200 if texto.startswith('Agendado') else 400)
+    return jsonify(A.lista(request.args.get('desde', '0000'), request.args.get('hasta', '9999')))
+
+
+@app.route('/agenda/api/<int:id_evento>', methods=['DELETE'])
+def agenda_borrar_v7(id_evento):
+    return jsonify({'texto': _agenda_v7().borrar_evento(id_evento)})
+
+
+@app.route('/agenda/avisos')
+def agenda_avisos_v7():
+    try:
+        return jsonify(_agenda_v7().pendientes_de_aviso())
+    except Exception:
+        return jsonify([])
+
+
+@app.route('/agenda.ics')
+def agenda_ics_v7():
+    return _agenda_v7().ics(), 200, {'Content-Type': 'text/calendar; charset=utf-8'}
+
 
 if __name__ == '__main__':
     print("\n" + "=" * 50)
