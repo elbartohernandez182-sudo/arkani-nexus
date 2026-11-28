@@ -3,7 +3,6 @@ NEXUS UPDATER v1.0
 Auto-actualizador de Arkani Nexus
 Verifica GitHub, descarga e instala actualizaciones automaticamente
 Constructor: Medico Radiologo, Xalapa
-Clave: [ELIMINADA]
 """
 
 import os

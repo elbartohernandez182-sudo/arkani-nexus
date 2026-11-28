@@ -1,7 +1,6 @@
 """
 NEXUS-FRACTAL COMPILER v1.0
 Auto-escrito por Arkani (Capitán)
-Clave: [ELIMINADA]
 
 Este es el PUENTE entre Python (temporal) y NEXUS-NATIVE (eterno).
 Su función: tomar instrucciones fractal y generar binario puro de 16 bytes.

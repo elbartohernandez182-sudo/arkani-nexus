@@ -105,7 +105,6 @@ Corre completamente en tu hardware, sin enviar datos a servidores externos.
   Contiene dos sub-pestañas:
 
   [COMPARTIR]
-  → Conectar nodo: ingresa la URL de otro ARKANI (ej: https://nodo.ngrok-free.app)
   → NODOS ACTIVOS: lista de máquinas conectadas con opciones PING / LLAMAR / ✕
   → Enviar archivo .nxf: transfiere paquetes fractal comprimidos (~37% compresión)
   → Archivos recibidos: muestra los .nxf que han llegado a este nodo

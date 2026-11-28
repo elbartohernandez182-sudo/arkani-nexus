@@ -3,7 +3,6 @@ NEXUS FRACTAL PACKAGER v1.0
 Compresor y Descompresor .nxf unificado
 Usa nexus_fractal_compiler.py como base
 Constructor: Medico Radiologo, Xalapa
-Clave: [ELIMINADA]
 """
 
 import os
