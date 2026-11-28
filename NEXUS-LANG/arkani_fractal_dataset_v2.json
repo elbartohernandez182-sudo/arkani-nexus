@@ -4204,53 +4204,6 @@
     }
   },
   {
-    "instruction": "Crear un JSON que describa los cambios implementados en el sistema PACS Fractal NEXUS.",
-    "output": {
-      "conversion_pixel_dicom_to_nexus_lang": true,
-      "metadata_encryption_sha256_m2m_protocol": true,
-      "light_electronic_medical_record_tac_studies_reduction": true,
-      "arkani_web_accessibility": true,
-      "dicom_file_upload_and_visualization_reporting": true,
-      "node_sync_m2m_between_nodes": true
-    }
-  },
-  {
-    "instruction": "Crear un JSON que represente la arquitectura del PACS NEXUS dividida en niveles.",
-    "output": {
-      "Nivel 1": "Adquisición — DICOM desde equipo",
-      "Nivel 2": "Conversion — dicom_to_fractal.py (por desarrollar)",
-      "Nivel 3": "Almacenamiento — .nxf cifrado con clave del paciente",
-      "Nivel 4": "Distribución — protocolo M2M 16 bytes + SHA256",
-      "Nivel 5": "Visualización — Arkani Web + LLaVA para auto-reporte",
-      "Nivel 6": "Expediente — memoria_permanente/ por paciente"
-    }
-  },
-  {
-    "instruction": "Crear un JSON basado en la descripción proporcionada del protocolo Wardenclyffe.",
-    "output": {
-      "expedienteFractal": {
-        "tipo": "SPAWN",
-        "desarrollo": "con cada visita"
-      },
-      "fold": {
-        "funcion": "comprime cada estudio",
-        "preserva": "información diagnóstica crítica"
-      },
-      "link": {
-        "función": "conecta hallazgos previos con actuales",
-        "objetivo": "detectar progresión"
-      },
-      "evolve": {
-        "actualiza": "patrón individual del paciente",
-        "información adicional": {
-          "Arkani": {
-            "tendencia": "espondiloartrosis"
-          }
-        }
-      }
-    }
-  },
-  {
     "instruction": "aprende internet: [tema]",
     "output": {
       "instruction": "Identificar el tema central",
@@ -4294,104 +4247,8 @@
     }
   },
   {
-    "instruction": "[INSTRUCCION 03: FUENTES PARA TEMAS DE RADIOLOGIA]",
-    "output": {
-      "PRIORIDAD_1": [
-        "radiopaedia.org",
-        "rsna.org",
-        "acr.org",
-        "fleischner.org"
-      ],
-      "PRIORIDAD_2": [
-        "medlineplus.gov"
-      ]
-    }
-  },
-  {
-    "instruction": "ORGANIZAR EL CONOCIMIENTO APRENDIDO",
-    "output": {
-      "NIVEL_1": [
-        {
-          "tema": "uptodate.com (si hay acceso)",
-          "fuente": "uptodate.com",
-          "fecha": ""
-        },
-        {
-          "tema": "Wikipedia medica: Radiologia",
-          "fuente": "es.wikipedia.org/wiki/Radiologia",
-          "fecha": ""
-        }
-      ]
-    }
-  },
-  {
     "instruction": "NIVEL 3 — Hipocampo (hipocampo.bin): Neuronas binarias de 16 bytes, una neurona EVOLVE por cada 5 conceptos aprendidos, memoria a largo plazo inviolable",
     "output": "Neuronas binarias de 16 bytes. Una neurona EVOLVE por cada 5 conceptos aprendidos. Memoria a largo plazo inviolable."
-  },
-  {
-    "instruction": "INSTRUCCION 05: QUE APRENDER Y EN QUE ORDEN",
-    "output": {
-      "URGENTE (esta semana)": [
-        {
-          "topic": "Python avanzado",
-          "skills": [
-            "decoradores",
-            "generadores",
-            "async/await"
-          ]
-        },
-        {
-          "topic": "Flask",
-          "skills": [
-            "rutas",
-            "websockets",
-            "autenticación"
-          ]
-        },
-        {
-          "topic": "Compresión de datos",
-          "skills": [
-            "algoritmos",
-            "IFS fractal"
-          ]
-        },
-        {
-          "topic": "DICOM",
-          "skills": [
-            "estructura",
-            "metadatos",
-            "pixel data",
-            "pydicom"
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "instruction": "Crear un JSON que contenga los temas mencionados en el texto junto con sus respectivas descripciones.",
-    "output": {
-      "Machine learning": {
-        "PyTorch": null,
-        "fine-tuning": null,
-        "LoRA": null
-      },
-      "Radiologia diagnostica": {
-        "TC": null,
-        "RM": null,
-        "RX": null,
-        "protocolos": null
-      },
-      "Seguridad": {
-        "cifrado": null,
-        "SHA256": null,
-        "tokens": null
-      },
-      "M2M networking": {
-        "sockets": null,
-        "protocolos": null,
-        "sincronizacion": null
-      }
-    }
   },
   {
     "instruction": "Crear un sistema que combine la compresión fractal para imágenes médicas, una solución PACS personalizada con almacenamiento, distribución y visualización, autoprogramación mediante evolución genética (EVOLVE) sobre su propio código, y LLaMA para el análisis automático de radiografías.",
@@ -8567,10 +8424,6 @@
     }
   },
   {
-    "instruction": "Generar un JSON que contenga información relevante sobre pydicom dataset DICOM python, basado en la fuente proporcionada.",
-    "output": "[\n    {\n        \"title\": \"pydicom dataset DICOM python\",\n        \"source\": \"https://realpython.com/search/?q=pydicom%20dataset%20DICOM%20python\",\n        \"date\": \"2026-06-18T13:34:18.897656\",\n        \"content\": \"Fuente de información no incluida en el JSON\"\n    }\n]"
-  },
-  {
     "instruction": "Crear un JSON con los elementos de texto proporcionados como opciones de búsqueda.",
     "output": {
       "options": [
@@ -8655,14 +8508,6 @@
     }
   },
   {
-    "instruction": "Generar un texto en formato JSON basado en la información proporcionada, que incluya los elementos solicitados: fuente, tema, fecha.",
-    "output": {
-      "fuente": "https://es.wikipedia.org/wiki/Imagen%20m%C3%A9dica",
-      "tema": "DICOM estandar radiologia",
-      "fecha": "2026-06-18T13:45:24.889304"
-    }
-  },
-  {
     "instruction": "Crear una sección de referencias para un artículo sobre Wikipedia en español que necesite más información para ser considerado como verificado.",
     "output": {
       "referencias_faltantes": [
@@ -8694,30 +8539,6 @@
     }
   },
   {
-    "instruction": "Generar un objeto JSON que represente la información proporcionada sobre disciplinas médicas.",
-    "output": {
-      "disciplines": [
-        {
-          "name": "Imagen Biológica",
-          "subcategories": [
-            "Radiología",
-            "Ciencias Radiológicas",
-            "Endoscopia",
-            "Termografía Médica",
-            "Fotografía Médica",
-            "Microscopía (para investigaciones patológicas humanas)"
-          ]
-        },
-        {
-          "name": "Técnicas de Medición y Grabación",
-          "subcategories": [
-            "Electroencefalografía"
-          ]
-        }
-      ]
-    }
-  },
-  {
     "instruction": "Crear un JSON basado en el texto proporcionado que incluya conceptos clave mencionados.",
     "output": {
       "EEG": true,
@@ -8727,10 +8548,6 @@
       ],
       "Consideración Como Imágenes Médicas": true
     }
-  },
-  {
-    "instruction": "Crear un JSON basado en la información proporcionada que explique cómo las radiologías adquieren imágenes médicas de calidad para diagnóstico, aunque algunas intervenciones radiológicas son realizadas por otros profesionales.",
-    "output": "{\n    \"radiologia\": {\n        \"funcionPrincipal\": \"adquirir imágenes médicas con alta calidad para diagnóstico\",\n        \"intervencionesRealizadasPorOtrosProfesionales\": [\n            {\n                \"tipoIntervencion\": \"intervenciones radiológicas\",\n                \"realizadosPor\": \"otros profesionales\"\n            }\n        ]\n    }\n}"
   },
   {
     "instruction": "Crear un JSON que represente una definición simplificada del campo de investigación científica de la imagen médica.",
@@ -8759,28 +8576,6 @@
     "output": "Muchas de las técnicas desarrolladas para la imagen médica también tienen aplicaciones en diversas áreas científicas. Por ejemplo, en neurociencia se utilizan para estudiar y diagnosticar enfermedades neurológicas; en psiquiatría para entender mejor los trastornos mentales; y en psicología para evaluar el funcionamiento del cerebro durante procesos cognitivos específicos. Además, estas técnicas también son valiosas en campos como la medicina general, donde pueden ayudar a identificar patrones de enfermedad que no se detectan con otros métodos diagnósticos. En resumen, las imágenes médicas no solo son herramientas para el diagnóstico y tratamiento, sino que también son fundamentales para avanzar en nuestra comprensión científica del cuerpo humano."
   },
   {
-    "instruction": "Crear un JSON con información sobre imágenes médicas, incluyendo cómo son vistas como soluciones al problema inverso matemático en este contexto.",
-    "output": {
-      "imagen_medica": {
-        "definicion_general": "El conjunto de técnicas que producen imágenes del interior del cuerpo sin necesidad de abrirlo",
-        "solucion_problema_inverso_matematico": {
-          "explicacion": "La causa (propiedades del tejido vivo) se deduce a partir del efecto (señal observada)",
-          "ejemplo_caso": "El caso específico de la imagen médica"
-        }
-      },
-      "otros_elementos": [
-        {
-          "nombre": "tecnologías",
-          "descripción": "Incluyen técnicas como tomografía computarizada, resonancia magnética y ecocardiograma"
-        },
-        {
-          "nombre": "aplicaciones",
-          "descripción": "Diagnóstico temprano de enfermedades, seguimiento de progresión de la enfermedad, supervisión de cirugías"
-        }
-      ]
-    }
-  },
-  {
     "instruction": "Crear un JSON que compare la ultrasonografía y la radiografía de proyección en términos de cómo funcionan las sondas utilizadas.",
     "output": {
       "ultrasonografia": {
@@ -8798,58 +8593,8 @@
     "output": "{\"texto\": \"La fluoroscopía produce imágenes en tiempo real de estructuras internas del cuerpo; esto se produce de una manera similar a la radiografía, pero emplea una entrada constante de rayos X. Los medios de contraste, tales como el bario o el iodo, y el aire son usados para visualizar cómo trabajan órganos internos. La fluoroscopía es utilizada también en procedimientos guiados por imagen cuando\"}"
   },
   {
-    "instruction": "Crear un JSON que incluya información sobre imágenes médicas, enfocándose en la resonancia magnética (IRM) y la imagen combinada IRM/PET.",
-    "output": {
-      "images": [
-        {
-          "name": "Imagen de Resonancia Magnética (IRM)",
-          "description": "Una técnica médica que utiliza campos magnéticos y ondas eléctricas para crear imágenes detalladas del interior del cuerpo. Es especialmente útil en la exploración del cerebro.",
-          "application": "Exploración del cerebro"
-        },
-        {
-          "name": "Imagen combinada IRM/PET",
-          "description": "Combina la información de dos técnicas médicas: la resonancia magnética (IRM) para imágenes estructurales y la imagen por positron emisión (PET), que proporciona información sobre el metabolismo celular.",
-          "application": "Exploración del cerebro, con un enfoque especial en la detección temprana de enfermedades neurodegenerativas"
-        }
-      ]
-    }
-  },
-  {
-    "instruction": "Crear un resumen simplificado del funcionamiento del instrumento de imágenes por resonancia magnética (MRI) utilizando tres tipos de campos electromagnéticos.",
-    "output": "{\"resumen\": \"El MRI utiliza imanes de alta potencia para polarizar y excitar núcleos de hidrógeno (protón único) en moléculas de agua dentro los tejidos humanos. Esto genera una señal detectable que se codifica espacialmente, creando imágenes del cuerpo. El funcionamiento implica el uso de tres tipos de campos electromagnéticos: un campo magnético\"}"
-  },
-  {
-    "instruction": "Crear un objeto JSON que describa las diferentes campos magnéticos utilizados en la resonancia magnética.",
-    "output": {
-      "static_field": {
-        "description": "Campo estático fuerte para polarizar los núcleos de hidrógeno",
-        "magnitude": "Un orden de unidad de teslas"
-      },
-      "gradient_field": {
-        "description": "Campo variante débil para la codificación espacial",
-        "magnitude": "Del orden de 1 kHz"
-      },
-      "rf_field": {
-        "description": "Campo de radiofrecuencia débil para la manipulación de los núcleos de hidrógeno",
-        "magnitude": "Débil"
-      }
-    }
-  },
-  {
-    "instruction": "Describir cómo la radiofrecuencia se utiliza en la creación de imágenes en técnicas como la resonancia magnética (MRI) que generan imágenes 2D o 3D del cuerpo.",
-    "output": "{\"json\": \"\nesta respuesta no es apropiada para el texto proporcionado, ya que el texto específico menciona a la CT y la MRI. Sin embargo, aquí está una descripción general basada en tu solicitud:\n\nLa radiofrecuencia se utiliza en técnicas de imagen como la resonancia magnética (MRI) para generar imágenes 2D o 3D del cuerpo. En la MRI, las señales de radiofrecuencia capturadas por los receptores magnéticos permiten crear una representación detallada y precisa de diferentes tejidos y órganos en el cuerpo. La combinación de estas señales con información sobre la distribución de agua y otros compuestos dentro del cuerpo permite formar imágenes que pueden ser 2D o, a veces, 3D dependiendo de las configuraciones específicas de la máquina.\n\nEn resumen, la radiofrecuencia juega un papel crucial en la generación de imágenes precisas y detalladas mediante técnicas como la MRI.\"}\", \"json\": "
-  },
-  {
-    "instruction": "Crear un texto basado en el texto proporcionado que explique las diferencias entre los instrumentos de resonancia magnética (MRI) y tomógrafía computarizada (CT), enfatizando la seguridad del MRI.",
-    "output": "Los instrumentos modernos de resonancia magnética (MRI) son capaces de producir imágenes en forma de bloques 3D, que se pueden considerar una generalización del concepto tomográfico de la 'rebanada' individual. A diferencia del tomógrafo computarizado (CT), el MRI no implica el uso de radiación ionizante y no está por tanto asociada con los mismos riesgos para la salud; por ejemplo, no hay efectos conocidos a largo plazo por la exposición a radiación ionizante. Este es un aspecto significativo que hace al MRI una opción preferida en muchos casos de diagnóstico médico."
-  },
-  {
     "instruction": "Generar texto JSON basado en el contenido proporcionado, que incluya información sobre riesgos asociados a la exposición a campos estáticos y los riesgos conocidos para la salud relacionados con la exposición a campos de radiofrecuencia y dispositivos implantados.",
     "output": "[\n    {\n        \"campo\": \"campos estáticos\",\n        \"riesgo\": \"no hay límite en el número de exploraciones a las que una persona puede ser expuesto\"\n    },\n    {\n        \"campo\": \"rayos X y CT\",\n        \"riesgo\": \"hay riesgos conocidos para la salud relacionados con la exposición a campos de radiofrecuencia y dispositivos implantados\"\n    }\n]"
-  },
-  {
-    "instruction": "Crear un texto basado en el texto proporcionado, enfocándose en la descripción técnica del proceso de tomografía computarizada (CT) y los riesgos asociados.",
-    "output": "{\"texto\": \"En el cuerpo, tales como marcadores pasivos. Estos riesgos están estrictamente controlados tanto en la parte de diseño de los instrumentos como en los protocolos de exploración utilizados. Debido a que CT y MRI son sensibles a diferentes propiedades de los tejidos, la aparición de imágenes obtenidas con las dos técnicas difieren considerablemente. En CT, rayos X deben ser bloqueados por alguna forma de absorción o detección para permitir la formación de una imagen. Los rayos X atraviesan el cuerpo del paciente y son capturados por un detector que registra los cambios en su intensidad. Este proceso requiere que se bloquee parte de la radiación para evitar daños innecesarios al operador o a otros individuos, lo cual es logrado mediante una serie de filtros y absorberse en materiales específicos como láminas de plástico o metal.}\"}"
   },
   {
     "instruction": "Crear un JSON que describa los aspectos clave de la imagen médica basada en tejido.",
@@ -8866,24 +8611,6 @@
         "descripción": "Los MRIs son útiles para examinar el cerebro y las articulaciones debido a su capacidad de 'ver' los tejidos blandos.",
         "ejemplo_aplicación": "Una imagen del interior del cerebro mostrando vasos sanguíneos, meninges y otros tejidos blandos"
       }
-    }
-  },
-  {
-    "instruction": "Generar una definición en formato JSON sobre la técnica médica que utiliza isótopos para obtener imágenes clínicas.",
-    "output": {
-      "especialidad": "Radiología",
-      "tecnica": "Imágenes por Emisión de Positrones (PET) o Tomografía por Emisión de Gamma (TEG)",
-      "componentes": [
-        {
-          "nombre": "Isótopo",
-          "tipo": "Emisores gamma"
-        },
-        {
-          "nombre": "Fármaco absorción biológica específica",
-          "función": "Asociación con el isótopo para formar radiofármacos/radiotrazadores"
-        }
-      ],
-      "descripción": "La técnica utiliza un isótopo, generalmente emisores gamma de vida media corta, asociado a un fármaco de absorción biológica específica. Esta combinación se conoce como radiofármacos o radiotrazadores, que permiten obtener imágenes clínicas."
     }
   },
   {
@@ -8933,14 +8660,6 @@
   {
     "instruction": "Generar información basada en el texto suministrado sobre la aplicación de isótopos tecnecio99 meta estable para diagnóstico médico, incluyendo detalles específicos del fármaco MDP y estudios relacionados.",
     "output": "[El contenido proporcionado en el texto] Para su realización se utiliza el isótopo tecnecio99 meta estable el cual se une al fármaco llamado MDP (Metilendifosfonato), la intensidad de fijación es proporcional al grado de actividad osteoblástica, la cual está aumentada en toda lesión ósea. Otros estudios de uso frecuente son: cintigrama tiroideo, cintigrama pulmonar y función renal, entre otros."
-  },
-  {
-    "instruction": "Describir la imagen proporcionada, que es una imagen tomográfica SPECT del cerebro relacionada con el trastorno de Parkinson.",
-    "output": "La imagen muestra señales de actividad cerebral en un paciente con probable trastorno de Parkinson. Las áreas afectadas generalmente se presentan como disminución de la señal en ciertas regiones del cerebro, especialmente en las áreas basales y en los lóbulos frontales. Estas áreas son importantes para el control motor y la coordinación neurológica. La imagen puede ayudar a confirmar un diagnóstico o monitorear el progreso de tratamiento."
-  },
-  {
-    "instruction": "Generar una frase en español que exprese la importancia de proteger al paciente como fuente radiactiva durante procedimientos de imagenología.",
-    "output": "Desde el punto de vista de protección radiológica, es crucial considerar que para este tipo de técnica de imagenología, el paciente es la fuente radiactiva. Por tanto, se deben tomar las precauciones necesarias para no exponer de manera innecesaria a miembros del público."
   },
   {
     "instruction": "Crear un JSON que describa la importancia del sistema de control de calidad en la obtención de una imagen médica confiable, incluyendo los aspectos relacionados con la minimización de errores diagnósticos y diferentes parámetros de funcionamiento de la instrumentación en medicina nuclear.",
@@ -9011,40 +8730,8 @@
     }
   },
   {
-    "instruction": "Generar un objeto JSON que represente los detalles proporcionados sobre la Gammacámara.",
-    "output": {
-      "nombreDelInstrumento": "Gammacámara",
-      "funcionamiento": "Permite obtener imágenes morfológicas y funcionales a partir de la detección de radiación gamma procedente del interior del paciente.",
-      "detallesDetector": "Se basa en un detector de centelleo sólido",
-      "tipoDeImagenes": "Imágenes bidimensionales",
-      "modoSPECT": {
-        "descripción": "Consiste en una Gammacámara con uno o más cabezales detectores giratorios",
-        "funciónAdicional": "Permite la adquisición de proyecciones desde distintos ángulos"
-      }
-    }
-  },
-  {
-    "instruction": "Crear un documento JSON que describa la información proporcionada sobre ángulos alrededor de un eje central, proyecciones, algoritmos de reconstrucción, trazador en el organismo y Tomografía por Emisión de Positrones (PET).",
-    "output": {
-      "ángulos_alrededor_de_un_eje_central": "Ángulos distribuidos alrededor de un eje central.",
-      "proyecciones": "Proyecciones obtenidas a partir de diferentes ángulos.",
-      "algoritmos_de_reconstrucción": "Algoritmos utilizados para reconstruir la información de las proyecciones en una representación tridimensional.",
-      "distribución_tridimensional_del_trazador_en_el_organismo": "Representación tridimensional del movimiento o patrón del trazador dentro del organismo.",
-      "Tomografía_por_Emisión_de_Positrones_(PET)": {
-        "definición": "Un tipo de resonancia magnética que utiliza partículas positivas para generar imágenes en tiempo real.",
-        "algoritmos_utilizados": [
-          "Algoritmos de reconstrucción"
-        ]
-      }
-    }
-  },
-  {
     "instruction": "Generar un texto que describa cómo se utilizan los muesteojos PET para detectar ciertas enfermedades del cerebro, similar a procedimientos de medicina nuclear.",
     "output": "{\"texto\": \"Los muestreojos PET (Positron Emission Tomography) son utilizados comúnmente para identificar ciertos tipos de enfermedades en el cerebro. Similar a los métodos de diagnóstico por imagen de la medicina nuclear, se incorpora un isótopo con una vida media corta, como el 18F, a una sustancia que puede ser metabolizada por el cuerpo (como la glucosa). Esta sustancia es absorbida por tumores o grupos celulares específicos. Los muestreojos PET suelen utilizarse para proporcionar información detallada sobre cómo se distribuyen estos isótopos en el cerebro, lo que ayuda a los médicos a identificar y diagnosticar enfermedades como el cáncer de células gliales o otras condiciones neurodegenerativas.}\"}"
-  },
-  {
-    "instruction": "Realizar uma adquisição 2D em um paciente para a detecção de tumores utilizando mapeamento por emissão de positivos (PET). Gerar um arquivo JSON com as informações da imagem PET.",
-    "output": "Imagem PET 2D"
   },
   {
     "instruction": "Describir los efectos de introducir septa (colimadores) en un sistema de escaneo.",
@@ -9188,33 +8875,6 @@
     "output": "Los avances tecnológicos han transformado significativamente el panorama de la telemedicina. Desde una simple discusión entre dos profesionales de salud por teléfono, que es un ejemplo del nivel más básico, hasta la utilización avanzada de tecnología en comunicaciones e informática para realizar consultas médicas completas, diagnósticos y cirugías a distancia y en tiempo real, la telemedicina ha evolucionado. Como servicio, ofrece una amplia gama de beneficios que van desde el acceso médico más rápido y eficiente hasta la reducción de costos y la mejora del bienestar general de las personas."
   },
   {
-    "instruction": "Crear un texto basado en los datos proporcionados sobre la revisión conceptual del término 'telemedicina' y su relación con 'eSalud'. El texto debe enfatizar que 'eSalud' abarca un campo de actuación más amplio que solo incluye a los pacientes de un sistema sanitario, pero también a las personas mayores y los pacientes crónicos.",
-    "output": "[Texto generado basado en la instrucción]"
-  },
-  {
-    "instruction": "Crear un JSON con información sobre los beneficios del uso de la transmisión de datos en la telemedicina.",
-    "output": {
-      "benefits_of_data_transmission_in_telemedicine": [
-        {
-          "benefit": "Optimización de servicios de atención médica",
-          "description": "Permite una mejor gestión y optimización de los recursos médicos, facilitando el acceso a especialistas desde cualquier lugar."
-        },
-        {
-          "benefit": "Ahorro de tiempo",
-          "description": "Los pacientes pueden recibir atención más rápido sin tener que viajar a centros de salud cercanos."
-        },
-        {
-          "benefit": "Ahorro de dinero",
-          "description": "Reducen los costos asociados con la movilidad y el transporte, así como con las visitas médicas frecuentes."
-        },
-        {
-          "benefit": "Acceso a especialistas",
-          "description": "Los pacientes pueden acceder a servicios de atención médica de alta calidad sin necesidad de viajar a zonas urbanas o cercanas a su ubicación."
-        }
-      ]
-    }
-  },
-  {
     "instruction": "Crear un JSON sobre los servicios que presta la telemedicina basándose en el texto proporcionado.",
     "output": {
       "servicios": [
@@ -9224,19 +8884,6 @@
         }
       ]
     }
-  },
-  {
-    "instruction": "Crear un JSON que represente los servicios mencionados en el texto proporcionado.",
-    "output": {
-      "diagnostico_inmediato": "Diagnósticos inmediatos por parte de un médico especialista en un área determinada",
-      "educacion_remota": "Educación remota de alumnos de las escuelas de enfermería y medicina",
-      "servicios_archivo_digital_examen_radiologico": "Servicios de archivo digital de exámenes radiológicos, ecografías y otros",
-      "apoyo_vivo_medico_especialista": "Apoyo en vivo por parte de un médico especialista"
-    }
-  },
-  {
-    "instruction": "Crear un texto JSON basado en la instrucción proporcionada sobre aplicaciones en telemedicina.",
-    "output": "{\"aplicaciones\": [{\"telemedicina\": \"Todo esto disminuye el tiempo entre la toma de exámenes y la obtención de resultados, o entre la atención y el diagnóstico del especialista, el cual no debe viajar o el paciente no tiene que ir a examinarse, reduciendo costos de tiempo y dinero.\"}]}\""
   },
   {
     "instruction": "Crear un JSON basado en el texto proporcionado sobre almacenamiento digital de datos o fichas médicas y educación médica.",
@@ -9266,40 +8913,10 @@
     }
   },
   {
-    "instruction": "Crear un JSON basado en el texto proporcionado sobre telediagnóstico.",
-    "output": {
-      "telediagnostico": {
-        "definicion": "Diagnóstico a distancia o diagnóstico remoto, es la técnica que mayor impacto causa, dadas las múltiples ventajas con que se presenta y el amplio aprovechamiento de la tecnología.",
-        "caracteristicas": [
-          "Consiste en evaluar o asistir en la evaluación médica de un paciente desde un centro hospitalario que se encuentre distante",
-          "Hace uso de las telecomunicaciones para llevar a cabo esta acción"
-        ],
-        "ventajas": [
-          "Mayor impacto causado por la técnica",
-          "Múltiples ventajas con que presenta",
-          "Aprovechamiento amplio de la tecnología"
-        ]
-      }
-    }
-  },
-  {
     "instruction": "Generar una definición en formato JSON sobre el concepto de teleinterconsulta utilizando información proporcionada.",
     "output": {
       "concept": "Teleinterconsulta",
       "description": "Por medio de videoconferencia, es factible convocar una reunión de especialistas que estén en diferentes locaciones (sin límites geográficos), a fin de debatir diferentes situaciones, la única limitancia está en los recursos tecnológicos y de telecomunicaciones."
-    }
-  },
-  {
-    "instruction": "Crear un JSON que contenga información sobre Telenutrición y Monitoreo Remoto de Pacientes.",
-    "output": {
-      "Telenutrición": {
-        "descripcion": "Administrar terapia nutricional a pacientes distantes por parte de dietistas y médicos apoyados en las TIC",
-        "referencia": "3"
-      },
-      "Monitoreo Remoto de Pacientes": {
-        "descripción": "Posibilidad de medir y monitorear algunos parámetros del organismo de los pacientes a través de medios electrónicos y comunicación remota, incluyendo la glucosa y la presión arterial",
-        "referencia": ""
-      }
     }
   },
   {
@@ -9316,19 +8933,6 @@
     }
   },
   {
-    "instruction": "Crear un JSON basado en los dos textos proporcionados.",
-    "output": {
-      "texto1": {
-        "tipo": "notas",
-        "contenido": "real por medio de correo electrónico, o la publicación de resultados de exámenes vía web para ser consultados por los pacientes."
-      },
-      "texto2": {
-        "tipo": "definicion",
-        "contenido": "Clases a distancia (educación en línea): Es el uso académico de la videoconferencia médica, usando la misma tecnología, un docente puede impartir clases a un grupo o varios grupos de estudiantes que se encuentren distantes."
-      }
-    }
-  },
-  {
     "instruction": "Crear un JSON basado en el texto proporcionado que incluya información sobre el concepto de sistema de telemedicina.",
     "output": "{\"sistemaTelemedicina\": {\"definicion\": \"un sistema complementario para las actividades médicas\", \"componentes\": {\"medioDeSustento\": {\"telecomunicaciones\": true, \"cienciasInformáticas\": true}, \"funcion\": {\"transmitirAudio\": true, \"video\": true, \"imágenes\": true, \"documentos\": true}}}}"
   },
@@ -9339,67 +8943,6 @@
       "json_data": {
         "text": "En el mercado, existen diversas compañías que han invertido tiempo y recursos en el desarrollo de herramientas diseñadas para apoyar tareas médicas a distancia. Estas empresas pueden haber creado una nueva línea de productos o establecido una empresa específica enfocada en este sector, que es particularmente especializado."
       }
-    }
-  },
-  {
-    "instruction": "Generar un objeto JSON que represente una explicación sobre cómo opera un sistema de telemedicina, basándose en el texto proporcionado.",
-    "output": {
-      "sistemaTelemedicina": {
-        "explicacionBasica": "Un sistema de telemedicina opera básicamente de la siguiente manera: Existe un centro hospitalario menor que presenta una carencia de profesionales en un(as) área(s) específica(s), dicho centro será asistido por uno de mayor envergadura, el cual dispondrá de los especialistas y el tiempo necesario para la atención de los pacientes de manera 'remota', quienes se encontrarán físicamente en el centro menor.",
-        "explicacionDetallada": {
-          "centroMenor": {
-            "caracteristicas": "Presenta una carencia de profesionales en un(as) área(s) específica(s)",
-            "funcionPrincipal": "Asistido por un centro hospitalario mayor"
-          },
-          "centroMayor": {
-            "características": "Dispondrá de los especialistas y el tiempo necesario para la atención de los pacientes",
-            "funcionPrincipal": "Atención de los pacientes de manera 'remota'"
-          }
-        }
-      }
-    }
-  },
-  {
-    "instruction": "Crear un JSON con la información proporcionada.",
-    "output": {
-      "instruction": "Creación de un JSON",
-      "data": {
-        "beneficios": [
-          "Ahorro de tiempo para los pacientes",
-          "Ahorro de dinero para los pacientes",
-          "Mejora en la gestión de centros de salud más apartados"
-        ],
-        "elementos_necesarios": [
-          "Equipos capaces de comunicarse (preferiblemente videoconferencia)"
-        ]
-      }
-    }
-  },
-  {
-    "instruction": "Crear un JSON que incluya información sobre medios de comunicación, estándares y protocolos de interoperabilidad de información, así como la gestión de recursos necesarios en un hospital o clínica.",
-    "output": {
-      "Medio de Comunicación": [
-        "satelital",
-        "Internet"
-      ],
-      "Estándares y Protocolos de Interoperabilidad de Información": [
-        "HL7",
-        "DICOM"
-      ],
-      "Gestión de Recursos Necesarios en el Hospital o Clínica": [
-        {
-          "Nombre del recurso": "Infraestructura",
-          "Descripción": "Las instalaciones físicas necesarias para proporcionar servicios médicos."
-        },
-        {
-          "Nombre del recurso": "Tiempo",
-          "Descripción": "El tiempo disponible para administrar los recursos y prestar servicios médicos."
-        },
-        {
-          "Nombre del recurso": "Especialistas",
-          "Descripción": "Los profesionales de la salud especializados necesarios para proporcionar cuidados médicos efectivos."
-        }
-      ]
     }
   },
   {
@@ -9439,79 +8982,8 @@
     }
   },
   {
-    "instruction": "Generar un JSON que represente los estándares HL7 y DICOM para el intercambio electrónico de información médica.",
-    "output": {
-      "standards": [
-        {
-          "name": "HL7",
-          "description": "Un conjunto de estándares informáticos que facilita la comunicación entre sistemas médicos. Permite el intercambio de datos en formato estructurado y legible por múltiples sistemas."
-        },
-        {
-          "name": "DICOM",
-          "description": "Estándar para la transferencia de imágenes médicas electrónicamente. Proporciona un sistema de codificación estándar que permite el intercambio seguro de información médica entre diferentes sistemas y dispositivos médicos."
-        }
-      ]
-    }
-  },
-  {
-    "instruction": "Crear un JSON basado en el texto proporcionado sobre ventajas del uso de la tele-salud.",
-    "output": {
-      "disponibilidad": [
-        "Prestar asistencia médica a distancia a pacientes en regiones remotas.",
-        "Facilitar la vigilancia de pacientes con movilidad reducida."
-      ]
-    }
-  },
-  {
-    "instruction": "Crear un documento JSON basado en el texto proporcionado.",
-    "output": {
-      "text": [
-        "• Reducción de los gastos de salud pública. El monitoreo a distancia de los pacientes con ayuda de las tecnologías móviles puede disminuir la necesidad de visitas de ambulatorio y garantizar la verificación a distancia de las recetas y el control de prescripción de medicamentos. Así que, se reduce significativamente el coste total de asistencia médica."
-      ],
-      "instruction": [
-        "Reducción de los gastos de salud pública.",
-        "El monitoreo a distancia de los pacientes con ayuda de las tecnologías móviles puede disminuir la necesidad de visitas de ambulatorio y garantizar la verificación a distancia de las recetas y el control de prescripción de medicamentos.",
-        "Se reduce significativamente el coste total de asistencia médica."
-      ]
-    }
-  },
-  {
     "instruction": "Crear un texto sobre la interacción de experiencias en salud utilizando tecnologías móviles.",
     "output": "Intercambio de experiencia. Las tecnologías móviles permiten a los trabajadores sanitarios realizar consultas e intercambiar de experiencia, observar a los peritos e interactuar con ellos estando a una distancia unos de otros.[7]"
-  },
-  {
-    "instruction": "Generar un JSON que contenga información sobre los beneficios y inconvenientes de la tele-salud, utilizando los puntos proporcionados en el texto.",
-    "output": {
-      "benefits": [
-        {
-          "description": "Reducción del riesgo de propagación de las enfermedades infecciosas",
-          "explanation": "La tele-salud excluye la posibilidad de transmisión de las enfermedades infecciosas o los parásitos entre los pacientes y el personal médico."
-        },
-        {
-          "description": "Reducción de estigma",
-          "explanation": "Algunos pacientes se sienten incómodos durante consulta."
-        }
-      ],
-      "inconvenients": [
-        {
-          "description": "Inconvenientes no especificados en el texto",
-          "explanation": "No hay inconvenientes específicamente mencionados en los puntos proporcionados. Se sugiere incluir posibles inconvenientes como la falta de interacción directa con el médico, limitaciones tecnológicas o problemas de conectividad."
-        }
-      ]
-    }
-  },
-  {
-    "instruction": "Generar un objeto JSON a partir de los dos puntos proporcionados, donde cada punto se convierte en una clave del objeto con su contenido como valor.",
-    "output": {
-      "punto_1": "La telemedicina no puede sustituir por completo el examen físico, lo que condiciona un diagnóstico certero o concluyente.[2]",
-      "punto_2": "La telemedicina tiene limitada capacidad resolutiva en pacientes con necesidades clínicas complejas o que requieren tratamientos riesgosos.[2]"
-    }
-  },
-  {
-    "instruction": "Crear un JSON basado en el texto proporcionado.",
-    "output": {
-      "statement": "La telemedicina no garantiza que los pacientes tengan toda la información que desean y necesitan sobre una opción de tratamiento."
-    }
   },
   {
     "instruction": "Crear un JSON basado en el texto proporcionado sobre la necesidad de capacitación en telemedicina.",
@@ -9553,18 +9025,6 @@
         }
       }
     }
-  },
-  {
-    "instruction": "Crear un JSON que describa una situación ética relacionada con el texto proporcionado, enfocándose en aspectos de seguridad informática y prestación de servicios médicos.",
-    "output": "[\"El texto menciona riesgos para la calidad de comunicación durante la prestación de servicios médicos debido a problemas técnicos. Esto plantea una situación ética relacionada con la privacidad y seguridad de los datos médicos. Los profesionales de salud deben garantizar que cualquier información sensible o confidencial sea almacenada y transmitida de manera segura para evitar errores y violaciones de derechos de privacidad. La implementación de medidas de seguridad adecuadas, como contraseñas seguras, cifrado de datos y actualizaciones regulares de software, es crucial para minimizar estos riesgos. Además, la transparencia con los pacientes sobre cómo se manejan sus datos también es una práctica ética importante.\"]"
-  },
-  {
-    "instruction": "Generar un texto en formato JSON basado en una situación proporcionada, que incluya información sobre cuestiones éticas relacionadas con la telemedicina.",
-    "output": "[2] La cuestión principal es ¿si debe el paciente dar consentimiento informado para recepción de asistencia online antes de su comienzo? ¿O esto se va a sobreentender, ya que la telemedicina es posible sólo a distancia? Durante el proceso de uso de la telemedicina están hechos participar no sólo el paciente y su médico, sino también otros profesionales de salud. "
-  },
-  {
-    "instruction": "Generar un texto JSON a partir del texto proporcionado, donde la key 'instruction' contendrá la frase 'Crear un documento de consentimiento informado que aborde las responsabilidades de los proveedores de tecnología en la transmisión y seguridad de información', y la key 'output' contendrá el texto proporcionado.",
-    "output": "[12][13] Por lo tanto, el consentimiento se puede extender a cualquier persona que participe en la transmisión de información y seguridad, lo que podría llevar a casos de negligencia jurídica. Puede ser razonable recibir el consentimiento informado en persona o tener métodos alternativos de comunicación con el paciente."
   },
   {
     "instruction": "Crear un objeto JSON que represente la información proporcionada sobre la Ley Orgánica 3/2018, de 5 de diciembre, de Protección de Datos Personales y garantía de los derechos digitales (LOPD-GDD) en España.",
@@ -9619,42 +9079,12 @@
     }
   },
   {
-    "instruction": "Crear un JSON que contenga la información proporcionada sobre los principios de seguridad de los datos y las obligaciones específicas establecidas por el RGPD para los responsables del tratamiento de datos médicos.",
-    "output": {
-      "principios_de_seguridad": [
-        "Deben ser tratados de forma segura para protegerlos contra el acceso no autorizado o la alteración, divulgación, pérdida o destrucción accidental."
-      ],
-      "obligaciones_RGPD": [
-        "Obtener el consentimiento del paciente para el tratamiento de sus datos médicos."
-      ]
-    }
-  },
-  {
-    "instruction": "Crear un JSON con instrucciones para garantizar la seguridad y la protección ética de los datos médicos.",
-    "output": {
-      "instrucciones": [
-        {
-          "nombre": "Informar al paciente sobre el tratamiento de sus datos médicos",
-          "descripcion": "El paciente debe ser informado sobre cómo se utilizarán sus datos médicos y cuál es su propósito."
-        },
-        {
-          "nombre": "Garantizar la seguridad de los datos médicos",
-          "descripcion": "Se deben implementar medidas para proteger los datos médicos contra acceso no autorizado, alteración o pérdida."
-        }
-      ]
-    }
-  },
-  {
     "instruction": "Generar un fragmento de texto HTML basado en la información proporcionada, que incluya una sección de Wikipedia sobre Telepatología.",
     "output": "[HTML]\n<div>\n<p>Telepatología</p>\n</div>"
   },
   {
     "instruction": "Generar texto JSON a partir de una frase proporcionada que explica qué es la telepatología.",
     "output": "[\n  {\n    \"texto\": \"Telepatología es el examen de muestras médicas patológicas a través de largas distancias, contemporáneamente sirviéndose de medios como las telecomunicaciones para la transmisión remota de esos datos y depende en gran parte de la información biológica proveniente de la patología digital.\"\n  }\n]"
-  },
-  {
-    "instruction": "Crear un documento JSON que contenga la historia del término patología digital.",
-    "output": "[{\"historia\": \"La patología digital se desarrolló a partir de la necesidad de mejorar la eficiencia y precisión en el manejo de información biológica. Su origen está ligado al avance tecnológico en microscopía virtual y digitalización de muestras. Esta evolución permitió que los profesionales médicos y científicos pudieran acceder a una amplia gama de imágenes digitales, facilitando la toma de decisiones basadas en evidencia. La historia del término patología digital está estrechamente vinculada al desarrollo de tecnologías como la microscopía confocal, la tomografía computarizada (CT), y la resonancia magnética (RM). Además, ha sido influenciado por avances en el software de análisis de imágenes y en las técnicas de digitalización. La implementación de estas tecnologías ha permitido un mayor acceso a información médica avanzada, mejorando así la calidad del diagnóstico y tratamiento.}\"}]"
   },
   {
     "instruction": "Generar texto sobre el uso de sistemas informáticos para prácticas patológicas desde finales del siglo XX, incluyendo menciones a una cuarta generación de sistemas usados para estudios y diagnósticos por biología celular de enfermedades, y la telemedicina en los estudios patológicos de consulta.",
@@ -9707,29 +9137,6 @@
       },
       "educación": {
         "descripción": "Educación, para estudiantes de ciencias médicas (programas técnicos y profesionales, tanto pregrado como posgrado)."
-      }
-    }
-  },
-  {
-    "instruction": "Generar un documento JSON que represente una interpretación del texto proporcionado sobre la telepatología.",
-    "output": {
-      "telepatologia": {
-        "definicionNoCambiable": true,
-        "herramientasActualizadas": [
-          {
-            "tipo": "Sistemas de telecomunicaciones",
-            "funcionamiento": "Permiten realizar un cotejo en tiempo real de muestras de pacientes a largas distancias"
-          },
-          {
-            "tipo": "Imágenes estáticas",
-            "uso": "Representación visual de las muestras de pacientes"
-          },
-          {
-            "tipo": "Muestras virtuales dinámicas",
-            "origen": "Digitalización de imágenes de láminas completas",
-            "funcionamiento": "Permiten un análisis más detallado y actualizado en tiempo real"
-          }
-        ]
       }
     }
   },
@@ -9856,41 +9263,6 @@
     }
   },
   {
-    "instruction": "Generar un objeto JSON basado en el texto proporcionado, representando la información dada sobre los estándares de imagenología digital.",
-    "output": {
-      "dicom": {
-        "descripcion": "Un estándar para la transmisión de imágenes médicas que fue originalmente creado para radiología",
-        "aplicaciones": [
-          "Radiología"
-        ],
-        "limitaciones": [
-          "No tiene especificaciones esenciales en diagnóstico patológico como texturas y color"
-        ]
-      },
-      "hl7": {
-        "descripcion": "Un conjunto de estándares relacionados con la comunicación médica digital",
-        "aplicaciones": [
-          "Diversos campos médicos"
-        ],
-        "limitaciones": [
-          "No se mencionan limitaciones específicas en el texto"
-        ]
-      }
-    }
-  },
-  {
-    "instruction": "Crear un JSON que represente la información proporcionada sobre los estándares digitales y su estudio por NEMA y DICOM Working Group 26.",
-    "output": {
-      "standards": [
-        {
-          "organization": "NEMA (National Electrical Manufacturers Assosiation)",
-          "study_area": "Definiciones específicas del estándar para ámbitos de patología digital",
-          "working_group": "DICOM Working Group 26"
-        }
-      ]
-    }
-  },
-  {
     "instruction": "Corrige e interpreta el texto proporcionado para una explicación clara del problema de la digitalización de muestras antes y después de los avances en hardware y software de microscopía virtual.",
     "output": "{\"antes\": \"Antes de los avances recientes en hardware y software de microscopía virtual, las muestras se digitalizaban con aparatos no diseñados para ello (aunque compatibles con el estándar TWAIN) y en resoluciones ópticas que rara vez pasaban los 5000 ppp. [7]\", \"después\": \"Actualmente se utilizan esto y aquello\"}"
   },
@@ -9922,18 +9294,6 @@
           }
         }
       ]
-    }
-  },
-  {
-    "instruction": "Generar un objeto JSON que represente la transcripción del texto proporcionado, convirtiéndolo en estructura de datos JSON.",
-    "output": {
-      "texto": "El manejo del color en muestras telepatológicas es algo de suma importancia. En contraste, en sistemas teleradiológicos no se ha tenido que lidiar con este problema lo que resulta en una gran ventaja para la percepción del desarrollo ulterior de estos, en contraste con el rezago que presenta la telepatología en cuestiones de estándares de interoperabilidad, como se menciona anteriormente.",
-      "analisis": {
-        "color_management_in_telepathological_samples_is_important": true,
-        "no_color_issues_in_teleradiological_systems": true,
-        "advantage_for_future_perception": true,
-        "lag_in_standards_of_interoperability": true
-      }
     }
   },
   {
@@ -10070,277 +9430,8 @@
     }
   },
   {
-    "instruction": "Generar una sección de la Wikipedia sobre TAC (Tomografía Computarizada) en Radiología, utilizando información relevante actual.",
-    "output": "[REDACTAR CON INFORMACIÓN CORRECTA Y RELEVANTE PARA UN ARTÍCULO DE WIKIPEDIA]"
-  },
-  {
-    "instruction": "Extraer términos relacionados con la medicina de una lista en Wikipedia de enciclopedia libre",
-    "output": [
-      {
-        "term": "angiografía por tomografía computarizada"
-      },
-      {
-        "term": "colangiografía"
-      },
-      {
-        "term": "coronariografía"
-      },
-      {
-        "term": "densitometría ósea"
-      },
-      {
-        "term": "diagnósticos asistidos por ordenador"
-      },
-      {
-        "term": "ecocardiografía"
-      },
-      {
-        "term": "ecografía"
-      },
-      {
-        "term": "fluoroscopia"
-      },
-      {
-        "term": "gammagrafía"
-      },
-      {
-        "term": "gammagrafía ósea"
-      }
-    ]
-  },
-  {
-    "instruction": "Generar un JSON que represente la información proporcionada sobre Radiología, incluyendo características técnicas y pruebas significativas.",
-    "output": {
-      "radiologia": {
-        "características_técnicas": [
-          "angiografía",
-          "angiografía por tomografía computarizada",
-          "colangiografía",
-          "coronariografía",
-          "densitometría ósea"
-        ],
-        "pruebas_significativas": [
-          "angiografía",
-          "angiografía por tomografía computarizada",
-          "colangiografía",
-          "coronariografía",
-          "densitometría ósea"
-        ]
-      },
-      "especialista": {
-        "radiólogo": null,
-        "técnico en radiología": null
-      }
-    }
-  },
-  {
-    "instruction": "Crear un JSON que represente información sobre técnicas de imagen, especialistas y un ejemplo histórico.",
-    "output": [
-      {
-        "nombre_tecnica": "tomografía por emisión de positrones",
-        "alternativa1": "tomografía computarizada de emisión monofotónica"
-      },
-      {
-        "especialista": [
-          "radiólogo",
-          "técnico en radiología"
-        ]
-      },
-      {
-        "historial": [
-          {
-            "nombre": "Dr. Macintyre",
-            "campo": "X-Ray",
-            "año": 1896
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "instruction": "Clasificar el texto proporcionado en términos de su contenido principal.",
-    "output": "El texto explica las diferencias entre la radiología, que se centra en la toma de imágenes médicas con rayos X y otros tipos de radiación, y la radioterapia, que utiliza directamente la radiación ionizante para tratar enfermedades. La radioterapia emplea una energía más alta que la utilizada en la radiología diagnóstica para detener o frenar el crecimiento de tumores sensibles a la radiación."
-  },
-  {
-    "instruction": "Generar una estructura JSON que represente los diferentes tipos de radiología mencionados en el texto proporcionado.",
-    "output": {
-      "radiologiaNeurolgica": "neurorradiologia",
-      "radiologiaCabezaYCuello": "radiologia de cabeza y cuello",
-      "radiologiaOdontologica": "radiología odontológica",
-      "radiologiaToracica": "radiología torácica",
-      "radiologiaCardiaca": "radiología cardíaca",
-      "radiologiaAbdominal": "radiología abdominal",
-      "radiologiaGastrointestinal": "radiología gastrointestinal",
-      "radiologiaGenitourinaria": "radiología genitourinaria",
-      "radiologiaMamaria": "radiología de la mama",
-      "radiologiaGinecológica": "radiología ginecológica",
-      "radiologiaVascular": "radiología vascular"
-    }
-  },
-  {
-    "instruction": "Crear un objeto JSON que represente la información proporcionada en una estructura de datos adecuada.",
-    "output": [
-      {
-        "nombre_clase": "Radiologia",
-        "subclases": [
-          {
-            "nombre_subclase": "Musculoesquelética"
-          },
-          {
-            "nombre_subclase": "Pediátrica"
-          },
-          {
-            "nombre_subclase": "Podológica"
-          },
-          {
-            "nombre_subclase": "Geriátrica"
-          },
-          {
-            "nombre_subclase": "Maxilofacial"
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "instruction": "Crear un JSON que contenga información sobre Medicina Nuclear y Radiología Diagnóstica.",
-    "output": {
-      "MedicinaNuclear": {
-        "descripcion": "Genera imágenes mediante el uso de trazadores radiactivos que se fijan con diferentes tipos de tejidos. Es una rama exclusivamente diagnóstica y en algunos países constituye una especialidad médica aparte.",
-        "especialidad": true
-      },
-      "RadiologiaDiagnostica": {
-        "descripcion": "Se centra principalmente en diagnosticar las enfermedades mediante la imagen.",
-        "especialidad": false
-      }
-    }
-  },
-  {
-    "instruction": "Crear un JSON que describa la radiología intervencionista basándose en el texto proporcionado.",
-    "output": {
-      "especialidad": "Radiología Intervencionista",
-      "objetivo": "Tratamiento de enfermedades",
-      "procedimientos": [
-        {
-          "nombre": "Procedimientos quirúrgicos mínimamente invasivos",
-          "guía": "Técnicas de imagen"
-        }
-      ]
-    }
-  },
-  {
-    "instruction": "Crear un JSON basado en el texto proporcionado que exprese la relación entre radiología diagnóstica e intervencionista.",
-    "output": {
-      "radiologia_diagnostica": {
-        "procedimientos_intervencionistas": true,
-        "area_responsable": "diagnóstico"
-      },
-      "radiologia_intervencionista": {
-        "responsabilidad_diagnostica": false,
-        "area_responsable": "tratamiento del sistema circulatorio periférico"
-      }
-    }
-  },
-  {
-    "instruction": "Generar texto JSON a partir del párrafo proporcionado que incluya información relevante acerca de la integración y controversia sobre la subespecialidad de radiología vascular e intervencionista.",
-    "output": "[\n    {\n        \"specialty\": \"Radiología Vascular e Intervencionista\",\n        \"integrationStatus\": \"Integrada con el resto de la radiología en una única especialidad\",\n        \"controversy\": \"Hay controversia sobre si deberían separarse como especialidades oficiales\"\n    }\n]"
-  },
-  {
     "instruction": "Generar un JSON que contenga información sobre la modalidad de rayos X basándose en el texto proporcionado.",
     "output": "[\n    {\n        \"modalidad\": \"rayos X\",\n        \"descubridor\": \"Wilhelm Conrad Röntgen\",\n        \"pais_origen\": \"Alemania\",\n        \"fecha_descubrimiento\": \"más de cien años atrás\"\n    }\n]"
-  },
-  {
-    "instruction": "Generar una definición en formato JSON basado en el texto proporcionado sobre radiología convencional.",
-    "output": {
-      "radiologia_convencional": {
-        "descripcion": "Se emplea radiación ionizante para la captura de imágenes de cualquier parte del cuerpo con un mayor énfasis en huesos y articulaciones."
-      }
-    }
-  },
-  {
-    "instruction": "Crear un texto basado en la información proporcionada sobre sonografía (ecografía o ultrasonografía), incluyendo sus características, limitaciones y aplicaciones.",
-    "output": "Sonografía: ecografía o ultrasonografía es una técnica que utiliza ondas de ultrasonido para generar imágenes del interior del cuerpo. Este método se centra en los órganos blandos que no pueden ser visibles mediante la radiología convencional, como el hígado, los riñones y las vesículas biliares. Los huesos y el gas son barreras naturales que dificultan el paso de estas ondas, limitando su uso en ciertos casos. Sin embargo, es un método ideal para evaluar a pacientes embarazadas, ya que permite observar el desarrollo del feto sin riesgo para la madre o el bebé."
-  },
-  {
-    "instruction": "Generar un texto sobre la Tomografía Computarizada y la Tomografía por Emisión de Positrones (PET) utilizando información proporcionada.",
-    "output": "Tomografía computarizada: tomografía computarizada (TAC), permite realizar exploraciones tridimensionales de todos los órganos del cuerpo incorporando a un tubo de rayos X giratorio un potente ordenador que es capaz de reconstruir las imágenes. Recientemente se está incorporando a las técnicas de la radiología la tomografía por emisión de positrones (PET o TEP). Se trata de una tecnología que"
-  },
-  {
-    "instruction": "Generar un JSON que describa la técnica mencionada en el texto proporcionado, enfocándote principalmente en los isótopos radiactivos utilizados.",
-    "output": {
-      "Técnica": "Imágenes por Emissão de Radioactividad (PET)",
-      "Isótopos Radiactivos Utilizados": [
-        {
-          "Nombre": "Flúor-18",
-          "Aplicación": "Marcado en glucosa para detectar lesiones tumorales o inflamatorias"
-        }
-      ]
-    }
-  },
-  {
-    "instruction": "Crear un JSON con información sobre la realización de estudios combinando TAC (Tomografía por Emisión de Carbono) y PET (Positron Emission Tomography), incluyendo la mayor resolución espacial junto con imágenes funcionales.",
-    "output": {
-      "imaging_techniques": [
-        {
-          "name": "TAC",
-          "description": "Tomografía por Emisión de Carbono",
-          "resolution_improvement": true,
-          "functional_images": false
-        },
-        {
-          "name": "PET",
-          "description": "Positron Emission Tomography",
-          "resolution_improvement": false,
-          "functional_images": true
-        }
-      ],
-      "combined_study_features": [
-        "mayor_resolucion_espacial",
-        "imágenes_funcionales"
-      ]
-    }
-  },
-  {
-    "instruction": "Generar un JSON basado en la información proporcionada sobre resonancia magnética.",
-    "output": {
-      "equipment_capabilities": {
-        "magnetic_field_strength": ">3 teslas",
-        "functionality": [
-          "genera campos magnéticos de hasta más de 3 teslas",
-          "alinea ordenadamente el momento magnético nuclear de los átomos con un número impar de nucleones del organismo que se estudia"
-        ]
-      },
-      "operation_details": {
-        "antennas_of_radiofrequency": "desalinean los momentos de ciertos átomos del organismo",
-        "functionality": [
-          "mediante antenas de radiofrecuencia, desalinean los momentos de ciertos átomos del organismo"
-        ]
-      }
-    }
-  },
-  {
-    "instruction": "Crear un fragmento de texto basado en la imagen proporcionada que describe cómo cada tejido se vería de distinta y particular forma debido a la facilidad para liberar energía.",
-    "output": "La imagen resultante corresponde a la facilidad para liberar esa energía de cada tejido. Así pues, cada tejido se verá de distinta y particular forma. Por ejemplo, en los músculos, podríamos observar una distribución uniforme de contracción y relajación; mientras que en las células adiposas, la imagen podría mostrar un aumento en el tamaño o en la densidad de estos cuerpos celulares debido a su capacidad para almacenar energía. En los vasos sanguíneos, podríamos ver una mayor cantidad de sangre circulando y posiblemente cambios en la estructura del tejido conectivo que sostiene estas vías. La imagen por resonancia magnética proporcionada podría mostrar estos patrones específicos de forma más detallada."
-  },
-  {
-    "instruction": "Generar una representación JSON sobre la información proporcionada acerca de la mamografía.",
-    "output": {
-      "descripcion": "Mamografía",
-      "detalles": [
-        {
-          "nombreRadiacion": "Baja",
-          "explicacion": "Utiliza una dosis baja de radiación"
-        },
-        {
-          "comprimicion": "El seno se comprime",
-          "explicacion": "En la obtención de imágenes diagnósticas de las mamas o glándulas mamarias y tejido de las axilas"
-        },
-        {
-          "usoDiagnostico": "Esencial en el diagnóstico de cáncer de seno",
-          "explicacion": ""
-        }
-      ]
-    }
   },
   {
     "instruction": "Generar un JSON basado en la descripción proporcionada sobre la angiografía.",
@@ -10363,10 +9454,6 @@
       ],
       "description": "Angiografía: se estudian los vasos sanguíneos del cuerpo a través de imágenes obtenidas empleando el uso de radiación y un catéter por el cual se introduce un contraste radiopaco que permite la visualización de los vasos sanguíneos para su estudio y diagnóstico de una condición."
     }
-  },
-  {
-    "instruction": "Crear un JSON que describa los roles y responsabilidades en radiología médica y odontológica.",
-    "output": "[\n    {\n        \"rol\": \"Médico Radiólogo\",\n        \"responsabilidad\": \"Supervisa y interpreta imágenes médicas\"\n    },\n    {\n        \"rol\": \"Técnico en Radiología\",\n        \"responsabilidad\": \"Obtiene imágenes médicas\"\n    }\n]"
   },
   {
     "instruction": "Crear un JSON que represente la información proporcionada sobre las técnicas radiográficas intraorales y extraorales en el área odontológica.",
@@ -10395,35 +9482,6 @@
             "subTipos": []
           }
         ]
-      }
-    }
-  },
-  {
-    "instruction": "Generar un JSON que describa la información proporcionada sobre observación de lesiones fuera de la cavidad bucal y análisis de imágenes médicas, incluyendo detalles sobre los tipos de radiografías y estaciones de trabajo.",
-    "output": {
-      "observacion_de_lesiones_fuera_de_la_cavidad_bucal": [
-        "Lesiones en senos paranasales",
-        "Lesiones en ATM (Arteria Temporal)",
-        "Fracturas en huesos maxilares"
-      ],
-      "analisis_de_imagenes": {
-        "estacion_de_trabajo": "Estación de trabajo del sistema de comunicación y archivo de imágenes (PACS) en San Diego, California",
-        "tipo_de_radiografias": [
-          "Radiografía general"
-        ]
-      }
-    }
-  },
-  {
-    "instruction": "Crear un JSON que describa la técnica básica de evaluación de la densidad óptica y la sustracción radiológica digital.",
-    "output": {
-      "technique_basica": {
-        "description": "La evaluación de la densidad óptica, también conocida como análisis del histograma. Esta técnica se utiliza para identificar diferencias en la densidad óptica que pueden indicar metástasis de cáncer o otras condiciones.",
-        "example_application": "Una región con una densidad óptica diferente a su entorno puede sugerir la presencia de un tumor, como una metástasis en el hueso."
-      },
-      "sustraccion_radiologica_digital": {
-        "description": "Esta técnica consiste en superponer dos radiografías de la misma región y restar las densidades para destacar diferencias.",
-        "example_application": "Superponiendo una radiografía antes del tratamiento contra cáncer con otra después, se puede detectar si el tratamiento ha reducido o eliminado metástasis."
       }
     }
   },
@@ -10459,59 +9517,6 @@
     }
   },
   {
-    "instruction": "Crear un JSON que incluya información sobre radiografías de manos, factores sistémicos y telerradiología.",
-    "output": {
-      "Radiografía de una mano con un cálculo del análisis de la edad ósea": {
-        "factores_sistémicos": [
-          "por algunos factores sistémicos"
-        ],
-        "telerradiología": "[editar]"
-      },
-      "Telerradiología": {
-        "definición": "[editar]",
-        "información_adicional": ""
-      }
-    }
-  },
-  {
-    "instruction": "Generar un objeto JSON que represente una definición simplificada de la telerradiología.",
-    "output": {
-      "telerradiologia": {
-        "definicion": "La transmisión de imágenes radiográficas de un lugar a otro para su interpretación por un profesional debidamente formado, generalmente un radiólogo o un radiógrafo. Se utiliza principalmente para permitir una interpretación rápida de los exámenes de urgencias y otros urgentes fuera del horario habitual.",
-        "uso": [
-          "exámenes de urgencias",
-          "UCI (Unidad de Cuidados Intensivos)",
-          "nocturno y fines de semana"
-        ]
-      }
-    }
-  },
-  {
-    "instruction": "Generar un JSON basado en el texto proporcionado, enfocándome principalmente en la información relevante para crear una estructura de datos coherente.",
-    "output": {
-      "informacionGeneral": [
-        {
-          "idiomaOrigen": "EE. UU.",
-          "horarioLaboral": "Noche",
-          "providenciaRadiologia": "Empresas Privadas"
-        },
-        {
-          "idiomaDestino": "España, Australia, India",
-          "horarioLaboral": "Diurno",
-          "providenciaRadiologia": "Organizaciones Médicas"
-        }
-      ]
-    }
-  },
-  {
-    "instruction": "Generar texto basado en los datos proporcionados sobre telerradiología y subcontratación de servicios de radiología en EE.UU.",
-    "output": "Telerradiología es una herramienta útil que permite a médicos obtener consultas de expertos o subespecialistas para casos complicados. En Estados Unidos, muchos hospitales han optado por subcontratar sus departamentos de radiología a radiólogos en la India debido al bajo costo y a la facilidad de acceso a Internet de alta velocidad disponible allí."
-  },
-  {
-    "instruction": "Generar un texto JSON a partir del texto proporcionado que incluya información sobre las diferentes técnicas médicas que se pueden enviar directamente desde la estación receptora.",
-    "output": "{\"estaciones\": [{\"nombre\": \"emisora\", \"pasos\": [\"radiografías simples pasan por una máquina digitalizadora antes de su transmisión\", \"técnicas médicas avanzadas como tomografía computarizada, resonancias magnéticas, ecografías y exploraciones de medicina nuclear pueden enviarse directamente\"]}], \"receptor\": [{\"nombre\": \"receptora\", \"pasos\": [\"recibe las imágenes digitales transmitidas desde la estación emisora\"]}]}"
-  },
-  {
     "instruction": "Generar un JSON basado en el texto proporcionado.",
     "output": {
       "datosDigitales": [
@@ -10526,98 +9531,8 @@
     }
   },
   {
-    "instruction": "Crear un JSON basado en el texto proporcionado sobre ventajas y desventajas de la telerradiología, incluyendo las mencionadas en el texto.",
-    "output": {
-      "Ventajas": [
-        "Posibilidad de utilizar distintas zonas horarias para prestar servicios radiológicos de urgencia en tiempo real las 24 horas del día."
-      ],
-      "Desventajas": [
-        "Costes más elevados",
-        "Contacto limitado entre el remitente y el clínico informante",
-        "Incapacidad de cubrir procedimientos que requieren un clínico informante in situ"
-      ]
-    }
-  },
-  {
-    "instruction": "Generar una frase para completar la lista sobre una posible ventaja de la telerradiología.",
-    "output": "una posible ventaja de la teleradiología es que permite a los pacientes acceder rápidamente a sus resultados de radiografía sin necesidad de viajar al hospital, lo cual puede ser especialmente beneficioso para aquellos con condiciones críticas o limitaciones de movilidad."
-  },
-  {
     "instruction": "Generar un texto JSON que describa cómo se podría automatizar la formación utilizando modernas técnicas de aprendizaje automático.",
     "output": "{\n  \"text\": \"La automatización de la formación mediante técnicas de aprendizaje automático permitiría personalizar y acelerar el proceso de enseñanza. Utilizando algoritmos avanzados, se podrían adaptar programas de formación a las necesidades individuales de los estudiantes, mejorando así su rendimiento y satisfacción. Además, la inteligencia artificial podría automatizar tareas repetitivas como la evaluación de trabajos y el seguimiento del progreso de los estudiantes, liberando tiempo para que los instructores puedan centrarse en aspectos más creativos o interactivos de la enseñanza.\"\n}"
-  },
-  {
-    "instruction": "Crear un JSON que represente una descripción sobre la radiología, enfocándose en su expansión desde el año 2000 y cómo se relaciona con la tecnología informática moderna.",
-    "output": "[{\"text\": \"La radiología es un campo de la medicina que ha experimentado una rápida expansión desde el año 2000 debido a los avances en la tecnología informática, particularmente en las nuevas técnicas de imagen. Esta especialidad médica está estrechamente vinculada con la tecnología moderna. En general, la formación para convertirse en radiólogo se realiza a través de una residencia que dura varios años después de haber completado la formación como médico. \", \"language\": \"es\"}]"
-  },
-  {
-    "instruction": "Crear un JSON basado en la información proporcionada sobre el papel de un radiógrafo o tecnólogo radiológico.",
-    "output": {
-      "profesion": "Técnologo Radiológico",
-      "responsabilidades": [
-        "Participar en el cuidado del paciente antes y después de la obtención de imágenes o procedimientos médicos, incluyendo la administración de medicamentos, la monitorización de las constantes vitales y la supervisión de pacientes sedados.",
-        "Término alternativo: Radiógrafo"
-      ],
-      "países": [
-        "Estados Unidos",
-        "Canadá"
-      ]
-    }
-  },
-  {
-    "instruction": "Crear un JSON basado en el texto proporcionado, que incluya información relevante sobre radiógrafos y su formación.",
-    "output": {
-      "radiologists": [
-        {
-          "specializations": [
-            "Modalidades de diagnóstico por imagen"
-          ],
-          "formations_needed": [
-            "Tecnología sofisticada",
-            "Técnicas de posicionamiento"
-          ]
-        },
-        {
-          "additional_functions": [
-            "Obtención de imágenes"
-          ],
-          "country_dependent_specialization": true
-        }
-      ]
-    }
-  },
-  {
-    "instruction": "Crear un JSON que contenga los términos proporcionados, agrupándolos por categoría o área de conocimiento relevante.",
-    "output": [
-      {
-        "category": "Radiología",
-        "terms": [
-          "Contraste radiológico",
-          "Fluoroscopia",
-          "Imagen médica",
-          "Tomografía ax"
-        ]
-      },
-      {
-        "category": "Medicina Nuclear",
-        "terms": [
-          "Medicina nuclear"
-        ]
-      },
-      {
-        "category": "Neurorradiología",
-        "terms": [
-          "Neurorradiología"
-        ]
-      },
-      {
-        "category": "Tecnología Sanitaria",
-        "terms": [
-          "Producto sanitario",
-          "Tecnología sanitaria"
-        ]
-      }
-    ]
   },
   {
     "instruction": "Crear un JSON que refleje la información proporcionada sobre los avisos y las convenciones de estilo para el artículo médico.",
@@ -10647,17 +9562,6 @@
         }
       ]
     }
-  },
-  {
-    "instruction": "Generar un JSON con información sobre la tomografía computarizada basada en el texto proporcionado.",
-    "output": {
-      "definicion": "La tomografía computarizada, también conocida como TAC (tomografía axial computarizada), es una técnica que utiliza rayos X para obtener imágenes de cortes o secciones de un objeto. Esta tecnología permite la reconstrucción de imágenes en planos no transversales, lo cual ha llevado a su preferencia sobre el término 'tomografía axial computarizada'.",
-      "historia": "El nombre proviene del griego: τομή (tomé) que significa 'corte, sección', y γραφή (grapé) que significa 'imagen, gráfico'."
-    }
-  },
-  {
-    "instruction": "Corrige los errores ortográficos en el texto proporcionado sobre la técnica de tomografía computarizada (TC) e indica que se debe usar TAC en lugar de TC.",
-    "output": "técnica tomografía computarizada (TC), en lugar de TAC. En lugar de obtener una imagen de proyección, como en la radiografía convencional, la TC obtiene múltiples imágenes, pues la fuente de rayos X y los detectores de radiación realizan movimientos de rotación alrededor del cuerpo. La representación final de la imagen tomográfica se obtiene mediante la captura de las señales mediante detectores"
   },
   {
     "instruction": "Crear un JSON que describa una historia sobre el prototipo de los tomógrafos computados, incluyendo detalles sobre su fabricación por la compañía británica EMI.",
@@ -10940,15 +9844,6 @@
     }
   },
   {
-    "instruction": "Crear un objeto JSON que represente la información proporcionada sobre cómo se desarrolló la resonancia magnética.",
-    "output": {
-      "text": "Para aplicarlo a la medicina hubo que esperar al desarrollo de la computación y del equipo adecuado que mezclase la capacidad de obtener múltiples imágenes axiales separadas por pequeñas distancias, almacenar electrónicamente los resultados y tratarlos. Todo esto lo hizo posible el británico G. H. Hounsfield en la década de 1970.",
-      "json": {
-        "text": "Para aplicarlo a la medicina hubo que esperar al desarrollo de la computación y del equipo adecuado que mezclase la capacidad de obtener múltiples imágenes axiales separadas por pequeñas distancias, almacenar electrónicamente los resultados y tratarlos. Todo esto lo hizo posible el británico G. H. Hounsfield en la década de 1970."
-      }
-    }
-  },
-  {
     "instruction": "Crear un texto sobre los usos de la TC (Tomografía Computada) basado en las imágenes proporcionadas.",
     "output": "[editar] Usos de la TC\nPantalla típica del software de diagnóstico, que muestra una vista 3D y tres vistas MPR. Una radiografía digital obtenida con el escáner de TC, tal como se usa para planificar el barrido de cortes tomográficos. Huesos reconstruidos en 3D. Un gráfico de volumen muestra claramente los huesos de gran densidad. Después de usar una herramienta de segmentación para ocultar los tejidos blandos, se puede visualizar con claridad los huesos y otros órganos internos."
   },
@@ -10971,10 +9866,6 @@
         }
       ]
     }
-  },
-  {
-    "instruction": "Traducir al español el texto proporcionado sobre la utilidad de una tecnología en servicios de emergencia.",
-    "output": "Es de gran utilidad en los servicios de emergencia, gracias a su velocidad de escaneo completo del cuerpo que permite detectar eficazmente fracturas, hemorragias y lesiones de órganos en pocos segundos o minutos. En los últimos años, se ha mejorado su capacidad diagnóstica para el sistema cardiovascular, permitiéndole evaluar eficazmente enfermedades agudas y crónicas del corazón y de los vasos."
   },
   {
     "instruction": "Crear un JSON que represente la información proporcionada sobre las TC (Tomografía Computarizada). El JSON debe incluir campos como 'fechaDeInstalacion', 'usoInicial', 'desarrolloDelUso', 'costos' y 'conclusion'.",
@@ -11053,94 +9944,8 @@
     }
   },
   {
-    "instruction": "Crear un objeto JSON que represente la información proporcionada sobre las pruebas por TC (tomografía computarizada) basándose en los datos dadas.",
-    "output": {
-      "examen_por_TC": [
-        {
-          "caracteristicas": [
-            "rápidos",
-            "sencillos"
-          ],
-          "aplicación_emergencia": [
-            "revelan lesiones y hemorragias internas con rapidez para salvar vidas"
-          ]
-        },
-        {
-          "diferencia_resonancia_magnética_nuclear": [
-            "es menos sensible al movimiento de pacientes que la resonancia magnética nuclear (RMN)"
-          ],
-          "alta_calidad_tomografia_cardiaca": [
-            "pueden hacer tomografía cardíaca de alta calidad aún con el movimiento del corazón en equipos modernos"
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "instruction": "Crear un texto que explique la diferencia entre una TC (Tomografía Computada) y una RMN (Resonancia Magnética), enfatizando en que la TC puede realizarse con implantes de dispositivos médicos, mientras que esto no es posible con la RMN.",
-    "output": "{\"texto\": \"La TC se puede realizar si el paciente tiene implante de dispositivo médico de cualquier tipo, a diferencia de la RMN.\"}"
-  },
-  {
-    "instruction": "Generar un JSON basado en el texto proporcionado que muestre información relevante sobre equipos de TC avanzados.",
-    "output": {
-      "tipo_de_equipo": "TC (Técnica de resonancia magnética)",
-      "características": [
-        "Puede obtener imágenes en tiempo real",
-        "Es una herramienta útil para guiar procedimientos mínimamente invasivos",
-        "Se utiliza para biopsias por aspiración y aspiraciones por aguja",
-        "Aplica a diversas áreas del cuerpo, incluyendo pulmones, abdomen, pelvis y huesos"
-      ]
-    }
-  },
-  {
     "instruction": "Crear un texto sobre las desventajas de los diagnósticos determinados por medio de una exploración por TC, que incluya la eliminación de necesidad de cirugía exploratoria y biopsia quirúrgica.",
     "output": "{\"descripción\": \"Las principales desventajas de los diagnósticos basados en una exploración por TC son varias. Primero, aunque reduce la necesidad de cirugía exploratoria y biopsia quirúrgica, esto no significa que el diagnóstico sea definitivo o completamente seguro. Segundo, a veces puede requerir un seguimiento con otros métodos de diagnóstico para confirmar los resultados. Terciamente, en algunos casos, la precisión del diagnóstico por TC puede ser limitada si las características patológicas son complejas o específicas. Por último, aunque reduce el riesgo de complicaciones quirúrgicas, no elimina completamente el riesgo de cualquier procedimiento médico.\"}"
-  },
-  {
-    "instruction": "Crear un JSON basado en el texto proporcionado, enfocándose en los inconvenientes mencionados sobre la técnica de estudio citada.",
-    "output": {
-      "inconvenientes": [
-        {
-          "nombre_inconveniente": "Inyección de medio de contraste intravenoso",
-          "detalles": "Implica una punción y riesgo de reacciones adversas en pacientes susceptibles."
-        },
-        {
-          "nombre_inconveniente": "Radiación ionizante",
-          "detalles": "Se reciben dosis mayores que las obtenidas en exámenes más simples como radiografías, lo cual puede ser peligroso para los pacientes con historial de sensibilidad a la radiación."
-        }
-      ]
-    }
-  },
-  {
-    "instruction": "Generar un objeto JSON que represente la información proporcionada sobre los procedimientos de escaneo.",
-    "output": {
-      "procedimientoDiferenteSegúnMáquina": true,
-      "variablesAfectandoProcedimiento": [
-        {
-          "variable": "parámetrosIntroducidosPorElOperador",
-          "tipoDeVar": "noAplica"
-        },
-        {
-          "variable": "tamañoDelPaciente",
-          "tipoDeVar": "noAplica"
-        },
-        {
-          "variable": "contexturaDelPaciente",
-          "tipoDeVar": "noAplica"
-        },
-        {
-          "variable": "parteDelCuerpoEscaneada",
-          "tipoDeVar": "noAplica"
-        }
-      ],
-      "varianzaEnDosisRecibida": {
-        "rangoMaximo": 10,
-        "rangoMinimo": 1
-      },
-      "exploracionesConAgenteContraste": true,
-      "duplicaDosisRecibida": true,
-      "dosisEfectivaRecibida": "La información específica sobre la dosis efectiva recibida no se proporcionó en el texto, por lo que no se incluye en este JSON."
-    }
   },
   {
     "instruction": "Crear un JSON basado en el texto proporcionado.",
@@ -11164,34 +9969,6 @@
   {
     "instruction": "Generar una frase en español que exprese que las tomografías computarizadas, tanto sin como con inyección de medio de contraste, no son contraindicaciones para la lactancia materna, ya que no hay paso de radiación ni de volúmenes significativos de medio de contraste a la leche materna.",
     "output": "{\"texto\": \"Una tomografía computarizada, sin o con inyección de medio de contraste, no contraindica la lactancia materna, pues no hay paso de radiación ni de volúmenes significativos de medio de contraste a la leche materna.\"}"
-  },
-  {
-    "instruction": "Generar un documento JSON que describa las instrucciones para la realización de un estudio con contraste, incluyendo preguntas sobre el historial médico del paciente.",
-    "output": {
-      "preguntasHistoriaMedica": [
-        {
-          "nombrePregunta": "Alergias",
-          "tipoPregunta": "Sí/No"
-        },
-        {
-          "nombrePregunta": "Síntomas recientes",
-          "tipoPregunta": "Detalles"
-        },
-        {
-          "nombrePregunta": "Razón para el estudio con contraste",
-          "tipoPregunta": "Detalles"
-        }
-      ],
-      "riesgoReaccionAlergica": {
-        "probabilidad": "Muy rara",
-        "medidasPreventivas": [
-          {
-            "descripción": "Entrenamiento en radiología",
-            "responsable": "Departamento de Radiología"
-          }
-        ]
-      }
-    }
   },
   {
     "instruction": "Generar un JSON basado en el texto proporcionado, enfocándose en la información relevante sobre estudios por TC para niños.",
@@ -11219,62 +9996,10 @@
     }
   },
   {
-    "instruction": "Create a JSON with the structure provided based on the given text.",
-    "output": "[\n  {\n    \"text\": \"FUENTE: https://pydicom.github.io/pydicom/stable/tutorials/installation.html\",\n    \"topic\": \"How to install pydicom — pydicom 3.0.2 documentation\"\n  }\n]"
-  },
-  {
-    "instruction": "Create a JSON with the given text structure.",
-    "output": {
-      "text": "We recommend installing into a\nvirtual environment,\nwhich is an isolated Python environment that allows you to install\npackages without admin privileges.\n\nInstall the official release¶\n\npydicom, being a Python library, requires Python. If you’re not sure whether or not your version of\nPython is supported, check this table.\n\nInstall using pip¶",
-      "json": {
-        "text": "We recommend installing into a virtual environment, which is an isolated Python environment that allows you to install packages without admin privileges.\n\nInstall the official release:\n\npydicom, being a Python library, requires Python. If you’re not sure whether or not your version of Python is supported, check this table.\n\nInstall using pip:"
-      }
-    }
-  },
-  {
-    "instruction": "Crear un comando de instalación para la biblioteca PyDicom utilizando pip o python -m pip según el sistema operativo.",
-    "output": "pip install pydicom\n\nO si es necesario:\npython -m pip install pydicom"
-  },
-  {
-    "instruction": "Create a JSON object with the provided information.",
-    "output": {
-      "text": "You can also perform an offline installation by downloading and installing one of the release *.whl files. For example, with the v2.0 release:\n\npip install pydicom-2.0.0-py3-none-any.whl\n\nInstall using conda:\n\npydicom is also available for conda at conda-forge:\n\nconda install -c conda-forge pydicom\n\nAdditional type hints:"
-    }
-  },
-  {
-    "instruction": "Crear un archivo JSON que contenga la información necesaria para documentar cómo agregar tipos de datos adicionales a los atributos de elementos estándar en el paquete pydicom, utilizando el paquete types-pydicom.",
-    "output": {
-      "solution": [
-        {
-          "description": "Para agregar tipos de datos adicionales a los atributos de elementos estándar en el paquete pydicom, se puede instalar el paquete types-pydicom. Este paquete proporciona tipos de datos que cubren las claves estándar de elemento accesibles a través del objeto Dataset.",
-          "steps": [
-            {
-              "description": "Instalar el paquete types-pydicom",
-              "command": "pip install types-pydicom"
-            },
-            {
-              "description": "Después de instalar types-pydicom, los tipos de datos adicionales estarán disponibles para ser usados en las type hints.",
-              "example": "from pydicom import Dataset\nfrom typing import TypeVar, TypeAlias\nDicomElement: TypeAlias = TypeVar('DicomElement')\nPatientNameType: TypeAlias = types-pydicom.PatientNameType"
-            }
-          ]
-        }
-      ]
-    }
-  },
-  {
     "instruction": "Corrige el error de tipo en el archivo foo.py utilizando la información proporcionada.",
     "output": {
       "error_message": "$ mypy foo.py\nfoo.py:5: error: Incompatible types in assignment (expression has type \"int\", variable has type \"str | PersonName | None\"\\) [assignment]\nFound 1 error in 1 file (checked 1 source file)",
       "correction_suggestion": "Asegúrate de que la variable asignada en la línea 5 tenga el tipo esperado, que es `str | PersonName | None`. Por ejemplo, si estás intentando asignar un valor entero a una variable que debe ser de tipo `int` o `None`, asegúrate de que el valor sea compatible con uno de estos tipos."
-    }
-  },
-  {
-    "instruction": "Crear un archivo JSON que contenga la información proporcionada en el texto.",
-    "output": {
-      "pydicom-data": {
-        "install_via_pip": "pip install git+https://github.com/pydicom/pydicom-data",
-        "download_missing_files": "Descargar los archivos faltantes al caché local (después de instalar pydicom)"
-      }
     }
   },
   {
@@ -11318,35 +10043,6 @@
     }
   },
   {
-    "instruction": "Install the required packages for PyJpegLS using pip and conda.",
-    "output": {
-      "pip_installation": "pip install pyjpegls",
-      "conda_installation": "conda install cython && pip install git+https://github.com/pydicom/pyjpegls"
-    }
-  },
-  {
-    "instruction": "Crear un JSON que contenga información sobre la biblioteca GDCM y su versión en PyPI.",
-    "output": {
-      "gdcmlibrary": {
-        "description": "GDCM es una biblioteca C++ para trabajar con conjuntos de datos DICOM que puede descomprimir imágenes JPEG, JPEG-LS y JPEG 2000.",
-        "details": {
-          "features": [
-            "Descomprime imágenes JPEG, JPEG-LS y JPEG 2000"
-          ],
-          "platforms": [
-            "Windows",
-            "MacOS",
-            "Linux"
-          ]
-        }
-      },
-      "gdcmpypi": {
-        "description": "La versión en PyPI de GDCM se construye por el proyecto python-gdcm para versiones actuales de Python en Windows, MacOS y Linux.",
-        "installation": "pip install python-gdcm"
-      }
-    }
-  },
-  {
     "instruction": "Crear un texto de instrucciones en inglés para los usuarios que describa cómo instalar las bibliotecas gdcm y pylibjpeg usando Anaconda.",
     "output": {
       "gdcm": [
@@ -11357,44 +10053,6 @@
         "Para instalar la biblioteca pylibjpeg utilizando pip, que proporciona una API para descomprimir imágenes JPEG, JPEG-LS y JPEG 2000, así como para comprimir o descomprimir imágenes RLE si se ha instalado un plugin adecuado:",
         "- Instalar usando pip: `pip install -U pylibjpeg[all]`"
       ]
-    }
-  },
-  {
-    "instruction": "Crear un JSON con la información proporcionada en formato JSON.",
-    "output": {
-      "text": "El texto proporcionado es una instrucción para instalar la versión de desarrollo de Pydicom a través de pip. La instrucción especifica cómo instalar la última versión del main branch desde GitHub utilizando el comando `pip install git+https://github.com/pydicom/pydicom`. Se menciona que esta versión está en desarrollo activo y aunque generalmente es estable, puede haber cambios sin documentar o errores.",
-      "json": {
-        "text": "El texto proporcionado es una instrucción para instalar la versión de desarrollo de Pydicom a través de pip. La instrucción especifica cómo instalar la última versión del main branch desde GitHub utilizando el comando `pip install git+https://github.com/pydicom/pydicom`. Se menciona que esta versión está en desarrollo activo y aunque generalmente es estable, puede haber cambios sin documentar o errores."
-      }
-    }
-  },
-  {
-    "instruction": "Generar un JSON que incluye instrucciones para mantenerse al día con los últimos cambios en el código de PyDicom utilizando Git.",
-    "output": {
-      "steps": [
-        {
-          "step_number": 1,
-          "description": "Instalar Git si aún no está instalado y clonar la rama principal (que creará un directorio pydicom en tu directorio actual).",
-          "commands": [
-            "git clone --depth=1 https://github.com/pydicom/pydicom.git"
-          ]
-        },
-        {
-          "step_number": 2,
-          "description": "Instalar PyDicom usando pip en modo editable.",
-          "commands": [
-            "pip install -e pydicom/"
-          ]
-        }
-      ],
-      "notes": "Estas instrucciones permitirán que los cambios recientes en el código de PyDicom se reflejen inmediatamente después de clonar la rama principal."
-    }
-  },
-  {
-    "instruction": "Update the local copy of the source code using git pull within the pydicom directory.",
-    "output": {
-      "command": "git pull",
-      "location": "pydicom"
     }
   },
   {
