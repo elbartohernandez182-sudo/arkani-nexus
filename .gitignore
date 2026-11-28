@@ -149,3 +149,5 @@ NEXUS-WORLD/Memoverso/
 *.antes_*
 *.bak
 *.backup*
+daemon_state.json
+evolve_memory.json
