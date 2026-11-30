@@ -1,6 +1,6 @@
 # CONTEXTO ARKANI NEXUS - PARA CLAUDE
-Actualizado: 2026-11-29 23:14:50
-Último commit: 6c77f042 - Auto: Contexto actualizado 2026-11-29 12:03:02
+Actualizado: 2026-11-30 03:13:57
+Último commit: af11e54c - Auto: Contexto actualizado 2026-11-29 23:14:50
 
 ## Arquitectura activa
 - arkani_web.py (Flask + SocketIO, puerto 8081)
@@ -11,6 +11,7 @@ Actualizado: 2026-11-29 23:14:50
 - URL: https://outscore-goes-january.ngrok-free.dev
 
 ## Git History (últimos 10 commits)
+af11e54c Auto: Contexto actualizado 2026-11-29 23:14:50
 6c77f042 Auto: Contexto actualizado 2026-11-29 12:03:02
 a03cf2b4 Auto: Contexto actualizado 2026-11-29 03:17:40
 4db5cc17 Auto: Contexto actualizado 2026-11-28 23:14:37
@@ -20,7 +21,6 @@ a03cf2b4 Auto: Contexto actualizado 2026-11-29 03:17:40
 2bd17d7a Limpieza §5: agregar README.md y LICENSE (MIT)
 1f1035fc Limpieza: dataset sin terminos medicos (104 ejemplos eliminados)
 0bf91a26 Limpieza §4: borrar duplicados, backups y variantes de Modelfile
-7fc3225d Limpieza §3: sacar binarios de voz del seguimiento y agregar requirements.txt
 
 ## Pendientes
 - nexus_remote_daemon.py (M2M JWT)
